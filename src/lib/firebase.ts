@@ -4,6 +4,10 @@ import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
 import { connectFunctionsEmulator, getFunctions } from 'firebase/functions'
 import { connectStorageEmulator, getStorage } from 'firebase/storage'
 
+// The public site has to render with zero env (local checkout, preview builds).
+// Callers use this to skip Firebase reads instead of surfacing an error.
+export const firebaseConfigured = Boolean(import.meta.env.VITE_FIREBASE_API_KEY)
+
 const app = initializeApp({
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,

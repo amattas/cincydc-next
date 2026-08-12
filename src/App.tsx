@@ -1,19 +1,25 @@
-import { Routes, Route } from 'react-router-dom'
-
-// Placeholder shell — real routes and SiteChrome land with the design-system import.
-function Home() {
-  return (
-    <main>
-      <h1>CincyDC</h1>
-      <p>Cincinnati&apos;s DEF CON group. Site under construction.</p>
-    </main>
-  )
-}
+import { Route, Routes } from 'react-router-dom'
+import SiteChrome from './components/SiteChrome'
+import Conduct from './pages/Conduct'
+import Faq from './pages/Faq'
+import Home from './pages/Home'
+import Join from './pages/Join'
+import Members from './pages/Members'
+import NotFound from './pages/NotFound'
+import Schedule from './pages/Schedule'
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
+      <Route element={<SiteChrome />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/schedule" element={<Schedule />} />
+        <Route path="/conduct" element={<Conduct />} />
+        <Route path="/faq" element={<Faq />} />
+        <Route path="/join" element={<Join />} />
+        <Route path="/members" element={<Members />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
     </Routes>
   )
 }
