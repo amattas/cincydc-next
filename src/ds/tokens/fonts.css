@@ -1,0 +1,2 @@
+/* Font binaries are self-hosted via @fontsource packages, imported in src/main.tsx. */
+:root{--font-mono:"JetBrains Mono","SFMono-Regular",Menlo,Consolas,monospace;--font-display:"Chakra Petch","JetBrains Mono",monospace;--font-terminal:"Share Tech Mono","JetBrains Mono",monospace;--font-body:var(--font-mono)}

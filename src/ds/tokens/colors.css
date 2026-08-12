@@ -1,0 +1,18 @@
+:root{
+/* base neutrals — near-black with a green cast */
+--ink-1000:#040705;--ink-900:#080C0A;--ink-800:#0D1310;--ink-700:#131B16;--ink-600:#1A241E;--ink-500:#243029;--ink-400:#32423A;
+--fg-1:#DCE8E0;--fg-2:#B3C4B8;--fg-3:#9AAEA1;
+/* phosphor green — the primary accent */
+--green-300:#8CFFC4;--green-400:#4BFFA5;--green-500:#00E87A;--green-600:#00B45E;--green-700:#04773F;--green-950:#04180E;
+/* alert red — used sparingly, for danger + CTF/"live" energy */
+--red-400:#FF8A99;--red-500:#FF2E4C;--red-600:#D40F2C;--red-950:#22060A;
+/* secondary signals */
+--amber-400:#FFC246;--amber-950:#241A05;--cyan-400:#5BE9FF;--cyan-950:#04222A;--violet-400:#B18CFF;
+/* semantic aliases */
+--surface-page:var(--ink-1000);--surface-base:var(--ink-900);--surface-card:var(--ink-800);--surface-raised:var(--ink-700);--surface-inset:var(--ink-1000);--surface-hover:var(--ink-700);
+--text-body:var(--fg-1);--text-muted:var(--fg-2);--text-faint:var(--fg-3);--text-inverse:var(--ink-1000);
+--accent:var(--green-500);--accent-hover:var(--green-400);--accent-dim:var(--green-700);--accent-text:#00C769;--accent-wash:var(--green-950);
+--danger:var(--red-500);--danger-wash:var(--red-950);--warn:var(--amber-400);--warn-wash:var(--amber-950);--info:var(--cyan-400);--info-wash:var(--cyan-950);
+--border-subtle:var(--ink-600);--border-default:var(--ink-500);--border-strong:var(--ink-400);--border-control:#52635A;--border-accent:var(--accent);
+--link:var(--green-400);--link-hover:var(--green-300);--focus-ring:var(--green-400);
+--scanline:rgba(0,232,122,.045);--grid-line:rgba(0,232,122,.07)}

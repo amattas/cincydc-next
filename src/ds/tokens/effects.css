@@ -1,0 +1,15 @@
+:root{
+--radius-0:0px;--radius-1:2px;--radius-2:4px;--radius-3:8px;--radius-full:999px;
+--border-w:1px;--border-w-thick:2px;
+--shadow-none:none;
+--shadow-1:0 1px 0 rgba(0,0,0,.6);
+--shadow-2:0 8px 24px -12px rgba(0,0,0,.9);
+--shadow-pop:0 24px 60px -24px rgba(0,0,0,.95);
+--glow-accent:0 0 0 1px var(--accent),0 0 22px -4px rgba(0,232,122,.55);
+--glow-accent-soft:0 0 24px -8px rgba(0,232,122,.6);
+--glow-danger:0 0 0 1px var(--danger),0 0 22px -4px rgba(255,46,76,.5);
+--ring-focus:0 0 0 2px var(--surface-page),0 0 0 4px var(--focus-ring);
+--texture-grid:linear-gradient(var(--grid-line) 1px,transparent 1px),linear-gradient(90deg,var(--grid-line) 1px,transparent 1px);
+--texture-grid-size:32px 32px;
+--texture-scanlines:repeating-linear-gradient(to bottom,var(--scanline) 0px,var(--scanline) 1px,transparent 1px,transparent 3px);
+--blur-veil:blur(10px)/* @kind other */}

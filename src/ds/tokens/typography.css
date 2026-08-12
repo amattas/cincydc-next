@@ -1,0 +1,14 @@
+:root{
+--text-2xs:11px;--text-xs:12px;--text-sm:13px;--text-base:15px;--text-md:17px;--text-lg:20px;--text-xl:26px;--text-2xl:34px;--text-3xl:46px;--text-4xl:64px;--text-5xl:88px;
+--leading-tight:1.05;--leading-snug:1.25;--leading-normal:1.55;--leading-loose:1.75;
+--tracking-tight:-0.02em;--tracking-normal:0;--tracking-wide:0.06em;--tracking-caps:0.14em;
+--weight-light:300;--weight-regular:400;--weight-medium:500;--weight-bold:700;
+/* roles */
+--type-display:var(--weight-bold) var(--text-4xl)/var(--leading-tight) var(--font-display);
+--type-h1:var(--weight-bold) var(--text-3xl)/1.1 var(--font-display);
+--type-h2:var(--weight-bold) var(--text-2xl)/1.15 var(--font-display);
+--type-h3:var(--weight-medium) var(--text-xl)/1.2 var(--font-display);
+--type-body:var(--weight-regular) var(--text-base)/var(--leading-normal) var(--font-mono);
+--type-small:var(--weight-regular) var(--text-sm)/var(--leading-normal) var(--font-mono);
+--type-label:var(--weight-medium) var(--text-xs)/1.2 var(--font-mono);
+--type-terminal:var(--weight-regular) var(--text-base)/var(--leading-loose) var(--font-terminal)}
