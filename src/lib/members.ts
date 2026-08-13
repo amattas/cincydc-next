@@ -14,6 +14,10 @@ import type { Address, Profile } from './types'
 export type MembersErrorCode =
   | 'already-exists'
   | 'invalid-argument'
+  // registerProfile's answer for an applicant under the membership age floor:
+  // the form was fine, the applicant is not eligible. Join treats it as a
+  // terminal outcome with its own screen, never a field error.
+  | 'failed-precondition'
   | 'unauthenticated'
   | 'permission-denied'
   | 'not-found'
@@ -26,6 +30,7 @@ export type Result<T> =
 const MESSAGES: Record<MembersErrorCode, string> = {
   'already-exists': 'that handle is taken, or you already have an application on file.',
   'invalid-argument': 'something in the form did not pass validation. check the fields above.',
+  'failed-precondition': 'that is not allowed in the current state.',
   unauthenticated: 'your session expired. sign in again.',
   'permission-denied': 'you do not have access to that.',
   'not-found': 'nothing on file for that account.',
@@ -80,6 +85,11 @@ export interface ContactPatch {
 
 export interface RegisterProfilePayload extends ContactPatch {
   handle: string
+  /**
+   * 'YYYY-MM-DD'. Deliberately outside ContactPatch: like the handle, it is set
+   * once at registration and the rules do not let a member edit it afterwards.
+   */
+  birthdate: string
 }
 
 /** Your own profile, or null when you have not applied yet. */

@@ -15,6 +15,7 @@ function record(uid: string, handle: string, status: ProfileRecord['status']): P
     uid,
     handle,
     legalName: `${handle} realname`,
+    birthdate: '1990-12-10',
     address: { street: '1311 Vine St', city: 'Cincinnati', state: 'OH', zip: '45202' },
     phone: '513 555 0134',
     email: `${handle}@example.com`,

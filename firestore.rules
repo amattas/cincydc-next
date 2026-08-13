@@ -32,6 +32,11 @@ service cloud.firestore {
     // Shape guard for the only profile fields a member may edit. Applied to the
     // FULL post-write document (request.resource.data), so it also rejects
     // field deletions such as removing legalName.
+    //
+    // birthdate is deliberately NOT asserted here. The affectedKeys().hasOnly()
+    // test on the update rule already denies adding, changing or deleting it,
+    // and requiring it to exist in the post-write document would break contact
+    // edits for every profile created before birthdate was collected.
     function validContactDetails(data) {
       return data.legalName is string
         && data.legalName.size() >= 2 && data.legalName.size() <= 100
@@ -65,8 +70,10 @@ service cloud.firestore {
     }
 
     // Member PII: readable by the owner and by admins (the board verifies real
-    // people before approving them). status/handle/email/createdAt are
-    // server-managed (registerProfile / approveMember). Members can NEVER read
+    // people before approving them). status/handle/email/birthdate/createdAt
+    // are server-managed (registerProfile / approveMember); birthdate is what
+    // the COPPA age gate was checked against, so it must stay exactly as it was
+    // submitted. Members can NEVER read
     // other members' profiles — the handle is the only shared field, and it is
     // surfaced through server-written documents.
     match /profiles/{uid} {

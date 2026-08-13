@@ -73,6 +73,7 @@ function profile(handle: string, status: string) {
   return {
     handle,
     legalName: 'Ada Lovelace',
+    birthdate: '1990-05-04',
     address: { street: '221B Baker St', city: 'Cincinnati', state: 'OH', zip: '45202' },
     phone: '+1 513 555 0134',
     email: `${handle}@example.org`,
@@ -241,6 +242,19 @@ const cases: AccessCase[] = [
     actor: 'member',
     allowed: false,
     run: (db) => f.updateDoc(f.doc(db, `profiles/${MEMBER}`), { handle: 'gibson' }),
+  },
+  {
+    // birthdate is what the COPPA age gate was checked against, so it is
+    // server-set and immutable — including when it rides along with an
+    // otherwise-allowed contact edit.
+    name: 'owner cannot slip birthdate into a contact-details update',
+    actor: 'member',
+    allowed: false,
+    run: (db) =>
+      f.updateDoc(f.doc(db, `profiles/${MEMBER}`), {
+        phone: '+1 513 555 0199',
+        birthdate: '2015-05-04',
+      }),
   },
   {
     name: 'owner cannot delete a required PII field',

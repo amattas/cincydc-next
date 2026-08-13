@@ -12,10 +12,19 @@ export interface Address {
   zip: string
 }
 
+/** Membership floor. COPPA forbids keeping member records below this age. */
+export const MINIMUM_MEMBER_AGE = 13
+
 // profiles/{uid} — PII stays here; only `handle` is ever shown to other members.
 export interface Profile {
   handle: string
   legalName: string
+  /**
+   * 'YYYY-MM-DD'. A calendar date, not an instant: storing it as epoch millis
+   * shifts the day across time zones. Server-set at registration and not
+   * self-editable, like handle and email.
+   */
+  birthdate: string
   address: Address
   phone: string
   email: string

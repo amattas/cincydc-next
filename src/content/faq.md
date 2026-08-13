@@ -23,7 +23,18 @@ into things you don't own isn't hacking culture — it's just a crime.
 
 ## I'm in high school. Can I join?
 
-Yes, with a parent or guardian's OK. Some content is labeled 18+.
+Yes, from 13 up, with a parent or guardian's OK. Some content is
+labeled 18+, and the venue asks anyone under 18 to bring a parent or
+guardian to a first meetup.
+
+## I'm under 13. Can I come?
+
+Yes — come to any meetup. Nothing about the meetings is members-only,
+and the price and skill floor are the same for you as for everyone.
+Membership is the one thing you can't have yet: a federal privacy law
+called COPPA means we can't keep member records under 13, so voting in
+board elections and reading board meeting minutes wait until your
+13th birthday.
 
 ## What's a CTF?
 

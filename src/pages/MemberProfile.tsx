@@ -93,6 +93,12 @@ export default function MemberProfile() {
             <Field label="Email" hint="Changing this is a support request for now.">
               <span style={READONLY}>{profile.email || user?.email}</span>
             </Field>
+            <Field
+              label="Birthdate"
+              hint="Set when you applied, and only used for the membership age floor. Changing it is a support request too."
+            >
+              <span style={READONLY}>{profile.birthdate}</span>
+            </Field>
 
             {editing ? (
               <form

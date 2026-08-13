@@ -18,9 +18,10 @@ import { Field } from '../ds/components/forms/Field'
 import { Input } from '../ds/components/forms/Input'
 import { useAuth } from '../lib/auth'
 import { authErrorMessage } from '../lib/authErrors'
+import { ageInYears, parseDateInput } from '../lib/datetime'
 import { auth, firebaseConfigured } from '../lib/firebase'
 import { callRegisterProfile, isValidHandle, useOwnProfile } from '../lib/members'
-import type { Profile } from '../lib/types'
+import { MINIMUM_MEMBER_AGE, type Profile } from '../lib/types'
 
 const EXPECT: [string, string, string][] = [
   ['calendar', 'Third Thursday', 'Doors 18:30, talk at 19:00.'],
@@ -351,6 +352,7 @@ function VerifyStep() {
 interface FormErrors {
   handle?: string
   legalName?: string
+  birthdate?: string
   street?: string
   city?: string
   state?: string
@@ -358,9 +360,57 @@ interface FormErrors {
   phone?: string
 }
 
+/**
+ * The under-13 stop, shown instead of the form. Informational, not an error
+ * treatment: nobody is being turned away from the chapter, only from the
+ * membership roll.
+ */
+function UnderAgeNotice({ onBack }: { onBack: () => void }) {
+  const paragraph = {
+    margin: 0,
+    font: 'var(--type-small)',
+    color: 'var(--text-muted)',
+    maxWidth: '58ch',
+  } as const
+
+  return (
+    <Card header={<span>membership.sh</span>}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
+        <span style={{ font: 'var(--type-h3)', fontSize: 'var(--text-lg)' }}>
+          You&apos;re welcome at every meetup
+        </span>
+        <p style={paragraph}>
+          A federal privacy law called COPPA means we can&apos;t keep member records for anyone
+          under {MINIMUM_MEMBER_AGE}. So we stopped here, before sending anything you typed.
+        </p>
+        <p style={paragraph}>
+          Nothing about the meetups is members-only. Come to the talk, the lab, the CTF — same door,
+          same price, no skill floor.
+        </p>
+        <p style={paragraph}>
+          Membership is the only part you miss: voting in board elections, and reading board meeting
+          minutes. Turn {MINIMUM_MEMBER_AGE} and you can sign up. We&apos;ll be here on the third
+          Thursday.
+        </p>
+        <div style={{ display: 'flex', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
+          <Link to="/schedule">Next meetup</Link>
+          <Link to="/faq">Read the FAQ</Link>
+        </div>
+        <div>
+          <Button type="button" variant="ghost" onClick={onBack}>
+            I typed the wrong date
+          </Button>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
 function ProfileStep({ onDone }: { onDone: () => void }) {
   const [handle, setHandle] = useState('')
   const [legalName, setLegalName] = useState('')
+  const [birthdate, setBirthdate] = useState('')
+  const [underAge, setUnderAge] = useState(false)
   const [street, setStreet] = useState('')
   const [city, setCity] = useState('')
   const [state, setState] = useState('')
@@ -371,11 +421,39 @@ function ProfileStep({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
+  /**
+   * COPPA gate. Runs on every change and blur of the birthdate, and again on
+   * submit, so an under-13 date flips the panel to the notice before the legal
+   * name, address and phone are ever put on the wire. The server repeats the
+   * check for a tampered client; this is the one that keeps us from collecting
+   * the data at all.
+   */
+  function gateAge(value: string): boolean {
+    const age = ageInYears(value)
+    if (age !== null && age >= 0 && age < MINIMUM_MEMBER_AGE) {
+      setUnderAge(true)
+      return false
+    }
+    return true
+  }
+
+  function validateBirthdate(): string | undefined {
+    if (!birthdate) return 'required — membership has an age floor.'
+    const parts = parseDateInput(birthdate)
+    if (!parts) return 'use a real calendar date, as YYYY-MM-DD.'
+    if (parts.year < 1900) return 'check the year.'
+    const age = ageInYears(birthdate)
+    if (age !== null && age < 0) return 'that date is in the future.'
+    return undefined
+  }
+
   function validate(): FormErrors {
     const next: FormErrors = {}
     if (!isValidHandle(handle))
       next.handle = '3 to 20 characters: letters, numbers, underscore, dash.'
     if (!legalName.trim()) next.legalName = 'required for the membership roll.'
+    const birthdateError = validateBirthdate()
+    if (birthdateError) next.birthdate = birthdateError
     if (!street.trim()) next.street = 'required.'
     if (!city.trim()) next.city = 'required.'
     if (!state.trim()) next.state = 'required.'
@@ -386,6 +464,8 @@ function ProfileStep({ onDone }: { onDone: () => void }) {
 
   async function submit(event: FormEvent) {
     event.preventDefault()
+    // Age first: an under-13 applicant never reaches the network call below.
+    if (!gateAge(birthdate)) return
     const found = validate()
     setErrors(found)
     if (Object.keys(found).length > 0) return
@@ -394,6 +474,7 @@ function ProfileStep({ onDone }: { onDone: () => void }) {
     const result = await callRegisterProfile({
       handle: handle.trim(),
       legalName: legalName.trim(),
+      birthdate,
       address: { street: street.trim(), city: city.trim(), state: state.trim(), zip: zip.trim() },
       phone: phone.trim(),
     })
@@ -402,12 +483,30 @@ function ProfileStep({ onDone }: { onDone: () => void }) {
       onDone()
       return
     }
+    // The server judges age in UTC and the browser judges it locally, so a
+    // birthday can pass here and still be refused there. failed-precondition is
+    // the server's under-13 answer; show the same welcome, not an error line.
+    if (result.code === 'failed-precondition') {
+      setUnderAge(true)
+      return
+    }
     setError(
       result.code === 'permission-denied' || result.code === 'unauthenticated'
         ? 'verify your email before applying.'
         : result.message,
     )
   }
+
+  if (underAge)
+    return (
+      <UnderAgeNotice
+        onBack={() => {
+          setBirthdate('')
+          setErrors((current) => ({ ...current, birthdate: undefined }))
+          setUnderAge(false)
+        }}
+      />
+    )
 
   return (
     <Card header={<span>membership.sh</span>}>
@@ -449,6 +548,31 @@ function ProfileStep({ onDone }: { onDone: () => void }) {
             onChange={(e) => setLegalName(e.target.value)}
           />
         </Field>
+        <Field
+          label="Birthdate"
+          htmlFor="join-birthdate"
+          required
+          error={errors.birthdate}
+          hint="We check it against the membership age floor. Board-only, like your name and address."
+        >
+          <Input
+            id="join-birthdate"
+            type="date"
+            autoComplete="bday"
+            value={birthdate}
+            invalid={Boolean(errors.birthdate)}
+            onChange={(e) => {
+              setBirthdate(e.target.value)
+              gateAge(e.target.value)
+            }}
+            onBlur={(e) => gateAge(e.target.value)}
+          />
+        </Field>
+        <Note>
+          Membership has a floor of {MINIMUM_MEMBER_AGE}. A federal privacy law (COPPA) sets it, not
+          us — under {MINIMUM_MEMBER_AGE} we can&apos;t keep a member record for you. You&apos;re
+          welcome at every meetup either way.
+        </Note>
         <Field label="Street" htmlFor="join-street" required error={errors.street}>
           <Input
             id="join-street"
@@ -508,7 +632,8 @@ function ProfileStep({ onDone }: { onDone: () => void }) {
           />
         </Field>
         <Note>
-          Under 18? Bring a parent or guardian to your first meetup — venue rule, not ours.
+          Under 18: bring a parent or guardian to your first meetup. That is the venue&apos;s rule
+          about attending, not ours about membership.
         </Note>
         <Checkbox
           checked={coc}

@@ -29,7 +29,10 @@ export async function registerProfile(
   data: unknown,
   now: number = Date.now(),
 ): Promise<RegisterResult> {
-  const input = validateRegistration(data)
+  // Validation runs (and the COPPA age gate refuses) before any read or write:
+  // an application from someone under MINIMUM_MEMBER_AGE must leave nothing
+  // behind — no profile, no handle reservation, no audit entry.
+  const input = validateRegistration(data, now)
   const email = normalizeEmail(caller.email)
   const handleKey = normalizeHandle(input.handle)
 
@@ -52,6 +55,7 @@ export async function registerProfile(
     const profile: Profile = {
       handle: input.handle,
       legalName: input.legalName,
+      birthdate: input.birthdate,
       address: input.address,
       phone: input.phone,
       email,
