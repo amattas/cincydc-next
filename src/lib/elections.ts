@@ -22,14 +22,7 @@ import {
 import { httpsCallable } from 'firebase/functions'
 import { db, functions } from './firebase'
 import { attempt, withMessages, type Result } from './service'
-import type {
-  BallotChoices,
-  BallotType,
-  Election,
-  ElectionQuestion,
-  RecordedVote,
-  VoterMarker,
-} from './types'
+import type { BallotChoices, Election, ElectionQuestion, Vote } from './types'
 
 export type { Result } from './service'
 
@@ -37,17 +30,14 @@ export interface ElectionRecord extends Election {
   id: string
 }
 
-/** The promise each ballot type makes to the voter. Shown before and during voting. */
-export const BALLOT_NOTICE: Record<BallotType, string> = {
-  secret: 'your ballot is anonymous — we record that you voted, not how.',
-  recorded: 'this is a recorded vote — the board can see your choices.',
-}
+/** The promise the ballot makes to the voter. Shown before and during voting. */
+export const BALLOT_NOTICE =
+  'Your vote is tied to your account so nobody can vote twice. The app only ever shows totals, never who voted for what.'
 
 /** The fields a board member fills in. Status and ownership are set here, not there. */
 export interface ElectionDraftInput {
   title: string
   description: string
-  ballotType: BallotType
   opensAt: number
   closesAt: number
   questions: ElectionQuestion[]
@@ -86,25 +76,15 @@ export function listElectionsAdmin(): Promise<Result<ElectionRecord[]>> {
   })
 }
 
-/** Your own turnout marker, or null when you have not voted. Never holds choices. */
-export function getVoterMarker(
-  electionId: string,
-  uid: string,
-): Promise<Result<VoterMarker | null>> {
-  return attempt(async () => {
-    const snapshot = await getDoc(doc(db, ELECTIONS, electionId, 'voters', uid))
-    return snapshot.exists() ? (snapshot.data() as VoterMarker) : null
-  })
-}
-
-/** Recorded ballots only — secret ballots are unreadable by design, including to you. */
-export function getOwnRecordedVote(
-  electionId: string,
-  uid: string,
-): Promise<Result<RecordedVote | null>> {
+/**
+ * Your own ballot, or null when you have not voted. The presence of the document
+ * is what answers "have I voted"; its `choices` are what you picked. The rules
+ * allow this read for your own uid only — no client can read anyone else's.
+ */
+export function getOwnVote(electionId: string, uid: string): Promise<Result<Vote | null>> {
   return attempt(async () => {
     const snapshot = await getDoc(doc(db, ELECTIONS, electionId, 'votes', uid))
-    return snapshot.exists() ? (snapshot.data() as RecordedVote) : null
+    return snapshot.exists() ? (snapshot.data() as Vote) : null
   })
 }
 
@@ -123,7 +103,7 @@ export function createElection(
   })
 }
 
-/** Drafts only — once voting opens, questions/ballotType/opensAt are frozen. */
+/** Drafts only — once voting opens, questions/opensAt are frozen. */
 export function updateDraftElection(
   electionId: string,
   input: ElectionDraftInput,

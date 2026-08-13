@@ -1,7 +1,7 @@
 // CincyDC members-area Cloud Functions (2nd gen).
 //
 // Every privileged mutation lives here rather than in firestore.rules: writes
-// that touch membership, ballots or results run with the Admin SDK, which
+// that touch membership, votes or results run with the Admin SDK, which
 // bypasses rules entirely, so the rules can stay deny-by-default for clients.
 //
 // Each handler does exactly three things — authenticate, authorise, delegate —
@@ -96,7 +96,7 @@ export const closeElection = onCall(callableOptions, async (request) =>
       action: 'election.close',
     })
     if (result.anomalies > 0) {
-      logger.warn('closeElection found ballot entries outside the election schema', {
+      logger.warn('closeElection found vote entries outside the election schema', {
         electionId,
         anomalies: result.anomalies,
       })

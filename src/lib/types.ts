@@ -35,7 +35,6 @@ export interface ChapterEvent {
   status: 'draft' | 'published'
 }
 
-export type BallotType = 'secret' | 'recorded'
 export type ElectionStatus = 'draft' | 'open' | 'closed'
 
 export interface ElectionOption {
@@ -54,7 +53,6 @@ export interface ElectionQuestion {
 export interface Election {
   title: string
   description: string
-  ballotType: BallotType
   status: ElectionStatus
   opensAt: number
   closesAt: number
@@ -79,19 +77,10 @@ export interface HandleReservation {
   createdAt: number
 }
 
-// elections/{id}/voters/{uid} — turnout marker, holds no ballot content.
-export interface VoterMarker {
-  votedAt: number
-}
-
-// elections/{id}/ballots/{autoId} — SECRET ballots. Must never carry a uid,
-// a precise timestamp, or any other value derived from the voter.
-export interface SecretBallot {
-  choices: BallotChoices
-}
-
-// elections/{id}/votes/{uid} — RECORDED votes, deliberately attributable.
-export interface RecordedVote {
+// elections/{id}/votes/{uid} — one document per voter. Keying by uid is what
+// makes a second vote impossible, so it is deliberately attributable: the app
+// never surfaces who voted for what, only the tally published at close.
+export interface Vote {
   choices: BallotChoices
   votedAt: number
 }

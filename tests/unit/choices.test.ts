@@ -58,8 +58,9 @@ describe('validateChoices', () => {
     expect(outcomeOf(() => validateChoices(QUESTIONS, choices))).toBe(expected)
   })
 
-  // A stored secret ballot must not carry caller-chosen structure: key order
-  // and option order would otherwise fingerprint the voter who submitted it.
+  // A stored vote must not depend on caller-chosen structure: two members who
+  // picked the same options must produce byte-identical documents, whatever
+  // order their client happened to serialise.
   test('rebuilds the ballot in election order regardless of submitted order', () => {
     const canonical = validateChoices(QUESTIONS, {
       'at-large': ['erin', 'carol'],

@@ -4,10 +4,10 @@
 //  1. Reject anything that is not a well-formed selection for THIS election —
 //     unknown questions, unknown options, duplicates, over-voting. An unchecked
 //     option id would land in the ballot and skew (or crash) the tally.
-//  2. Canonicalise. A stored secret ballot must not carry caller-controlled
-//     structure: JSON key order and option order are attacker-chosen and would
-//     act as a watermark linking a ballot back to the voter who submitted it.
-//     Output is therefore rebuilt in election-defined order every time.
+//  2. Canonicalise. JSON key order and option order are caller-chosen; a stored
+//     vote must not depend on them, or two identical votes would be stored (and
+//     compared, and audited) as different documents. Output is therefore
+//     rebuilt in election-defined order every time.
 
 import { invalidArgument } from '../errors.js'
 import type { BallotChoices, ElectionQuestion } from '../model.js'

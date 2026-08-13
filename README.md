@@ -25,10 +25,14 @@ Members' handles are the only field ever shown to other members. Legal
 name, address, and phone are collected solely to verify real people for
 nonprofit board elections; they are visible to the board only.
 
-Elections are `secret` (we record _that_ you voted, never how — no
-voter↔ballot link is stored) or `recorded` (attributable, board-auditable),
-chosen per election. All voting goes through the `castVote` Cloud
-Function; ballots and results are never client-writable.
+Each vote is stored against the voter's account at
+`elections/{id}/votes/{uid}` — the document key is what makes a second
+vote impossible. The app only ever surfaces tallies: a member can read
+back their own vote, and no client path (admins included) can read
+another member's vote or list votes at all. Results come solely from the
+tally published on the election document at close. All voting goes
+through the `castVote` Cloud Function; votes and results are never
+client-writable.
 
 ## Development
 

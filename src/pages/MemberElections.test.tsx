@@ -3,11 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import {
   callCastVote,
-  getOwnRecordedVote,
-  getVoterMarker,
+  getOwnVote,
   listElectionsForMember,
   type ElectionRecord,
 } from '../lib/elections'
+import type { Vote } from '../lib/types'
 import MemberElections from './MemberElections'
 
 // Firebase never loads: the service module keeps its real pure helpers (tallies,
@@ -26,8 +26,7 @@ vi.mock('../lib/auth', () => ({
 vi.mock('../lib/elections', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../lib/elections')>()),
   listElectionsForMember: vi.fn(),
-  getVoterMarker: vi.fn(),
-  getOwnRecordedVote: vi.fn(),
+  getOwnVote: vi.fn(),
   callCastVote: vi.fn(),
 }))
 
@@ -48,7 +47,6 @@ function election(overrides: Partial<ElectionRecord> = {}): ElectionRecord {
     id: 'e1',
     title: 'Board 2026',
     description: 'Two seats are up.',
-    ballotType: 'secret',
     status: 'open',
     opensAt: 1_770_000_000_000,
     closesAt: 1_770_600_000_000,
@@ -74,47 +72,53 @@ function renderPage() {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.mocked(getOwnRecordedVote).mockResolvedValue({ ok: true, value: null })
 })
 
-const states: [string, ElectionRecord, boolean, () => Promise<void>][] = [
+const MY_VOTE: Vote = { choices: { q1: ['q1o1'] }, votedAt: 1_770_100_000_000 }
+
+// The third element is what getOwnVote returns: its presence is both "I voted"
+// and "here is what I picked" — there is no separate marker any more.
+const states: [string, ElectionRecord, Vote | null, () => Promise<void>][] = [
   [
-    'open and not yet voted offers the ballot',
+    'open and not yet voted offers the ballot under the one ballot notice',
     election(),
-    false,
+    null,
     async () => {
       expect(await screen.findByRole('button', { name: /vote in board 2026/i })).toBeInTheDocument()
-      expect(screen.getByText(/your ballot is anonymous/i)).toBeInTheDocument()
+      expect(screen.getByText(/your vote is tied to your account/i)).toBeInTheDocument()
+      expect(screen.getByText(/never who voted for what/i)).toBeInTheDocument()
     },
   ],
   [
-    'open and already voted shows the voted state instead',
+    'open and already voted replaces the ballot with your own choices',
     election(),
-    true,
+    MY_VOTE,
     async () => {
       expect(await screen.findByText(/your ballot is in/i)).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /vote in board 2026/i })).toBeNull()
       expect(screen.getByText('voted')).toBeInTheDocument()
+      expect(screen.getByText(/\/\/ your vote/i)).toBeInTheDocument()
+      expect(screen.getByText('q1 candidate 1')).toBeInTheDocument()
+      expect(getOwnVote).toHaveBeenCalledWith('e1', 'u1')
     },
   ],
   [
-    'closed shows the tallies and the turnout',
+    'closed shows the tallies, the turnout and your own vote',
     CLOSED,
-    true,
+    MY_VOTE,
     async () => {
       expect(await screen.findByText('3 votes')).toBeInTheDocument()
       expect(screen.getByText('1 vote')).toBeInTheDocument()
       expect(screen.getByText(/turnout: 4 ballots cast\./i)).toBeInTheDocument()
+      // Once in the published tally, once again as "this is what you picked".
+      expect(screen.getAllByText('q1 candidate 1')).toHaveLength(2)
     },
   ],
 ]
 
-test.each(states)('%s', async (_name, record, voted, assert) => {
+test.each(states)('%s', async (_name, record, vote, assert) => {
   vi.mocked(listElectionsForMember).mockResolvedValue({ ok: true, value: [record] })
-  vi.mocked(getVoterMarker).mockResolvedValue({
-    ok: true,
-    value: voted ? { votedAt: 1_770_100_000_000 } : null,
-  })
+  vi.mocked(getOwnVote).mockResolvedValue({ ok: true, value: vote })
   renderPage()
   await assert()
 })
@@ -123,7 +127,7 @@ test('voting enforces max selections, confirms the summary, and casts the exact 
   const user = userEvent.setup()
   const multi = election({ questions: [question('q1'), question('q2', 2, 3)] })
   vi.mocked(listElectionsForMember).mockResolvedValue({ ok: true, value: [multi] })
-  vi.mocked(getVoterMarker).mockResolvedValue({ ok: true, value: null })
+  vi.mocked(getOwnVote).mockResolvedValue({ ok: true, value: null })
   vi.mocked(callCastVote).mockResolvedValue({ ok: true, value: undefined })
   renderPage()
 
@@ -145,20 +149,4 @@ test('voting enforces max selections, confirms the summary, and casts the exact 
     q2: ['q2o1', 'q2o2'],
   })
   expect(await screen.findByText(/ballot cast/i)).toBeInTheDocument()
-})
-
-test('a recorded ballot shows the member their own past vote', async () => {
-  const recorded = { ...CLOSED, ballotType: 'recorded' as const }
-  vi.mocked(listElectionsForMember).mockResolvedValue({ ok: true, value: [recorded] })
-  vi.mocked(getVoterMarker).mockResolvedValue({ ok: true, value: { votedAt: 1 } })
-  vi.mocked(getOwnRecordedVote).mockResolvedValue({
-    ok: true,
-    value: { choices: { q1: ['q1o1'] }, votedAt: 1 },
-  })
-  renderPage()
-
-  expect(await screen.findByText(/\/\/ your vote/i)).toBeInTheDocument()
-  // Once in the published tally, once again as "this is what you picked".
-  expect(screen.getAllByText('q1 candidate 1')).toHaveLength(2)
-  expect(getOwnRecordedVote).toHaveBeenCalledWith('e1', 'u1')
 })

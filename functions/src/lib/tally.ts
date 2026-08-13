@@ -1,6 +1,6 @@
 // Vote counting.
 //
-// Reads stored ballot documents, which are validated on write but are treated
+// Reads stored vote documents, which are validated on write but are treated
 // here as untrusted anyway: a hand-edited or partially-written document must
 // not be able to abort a close or invent a counter for an option that is not on
 // the ballot. Anything unrecognised is counted as an anomaly and reported to
@@ -12,13 +12,13 @@ export type Results = Record<string, Record<string, number>>
 
 export interface TallyOutcome {
   results: Results
-  /** Entries that did not match the election schema; expected to be 0. */
+  /** Vote entries that did not match the election schema; expected to be 0. */
   anomalies: number
 }
 
 export function tally(
   questions: readonly ElectionQuestion[],
-  ballots: readonly unknown[],
+  votes: readonly unknown[],
 ): TallyOutcome {
   const results: Results = {}
   const optionIds = new Map<string, Set<string>>()
@@ -35,18 +35,18 @@ export function tally(
   }
 
   let anomalies = 0
-  for (const ballot of ballots) {
-    if (typeof ballot !== 'object' || ballot === null || Array.isArray(ballot)) {
+  for (const vote of votes) {
+    if (typeof vote !== 'object' || vote === null || Array.isArray(vote)) {
       anomalies += 1
       continue
     }
-    for (const [questionId, selection] of Object.entries(ballot as BallotChoices)) {
+    for (const [questionId, selection] of Object.entries(vote as BallotChoices)) {
       const known = optionIds.get(questionId)
       if (!known || !Array.isArray(selection)) {
         anomalies += 1
         continue
       }
-      // castVote enforces maxSelections on write; a stored ballot exceeding it
+      // castVote enforces maxSelections on write; a stored vote exceeding it
       // means hand-edited data, so the whole selection is an anomaly rather
       // than counted in full.
       const question = questions.find((candidate) => candidate.id === questionId)

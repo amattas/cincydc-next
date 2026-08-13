@@ -115,7 +115,6 @@ test('a valid form creates a draft with no server-written keys in the payload', 
   expect(payload).toMatchObject({
     title: 'Board 2026',
     description: 'Two seats are up.',
-    ballotType: 'secret',
     questions: [
       {
         text: 'Who chairs?',

@@ -39,27 +39,27 @@ describe('tally', () => {
     expect(anomalies).toBe(0)
   })
 
-  test('produces an all-zero result for an election with no ballots', () => {
+  test('produces an all-zero result for an election with no votes', () => {
     expect(tally(QUESTIONS, []).results).toEqual({
       president: { alice: 0, bob: 0, nobody: 0 },
       'at-large': { carol: 0, dave: 0 },
     })
   })
 
-  // Stored ballots are validated on write, so anything malformed here means
-  // the data was tampered with or half-written: it must be reported, and it
-  // must not invent counters or abort the close.
-  test.each<[label: string, ballot: unknown]>([
+  // Stored votes are validated on write, so anything malformed here means the
+  // data was tampered with or half-written: it must be reported, and it must
+  // not invent counters or abort the close.
+  test.each<[label: string, vote: unknown]>([
     ['a question that is not on the ballot', { mayor: ['alice'] }],
     ['an option that is not on the question', { president: ['mallory'] }],
     ['a duplicated option', { president: ['alice', 'alice'] }],
     ['more selections than maxSelections', { president: ['alice', 'bob'] }],
     ['a duplicated option within maxSelections', { 'at-large': ['carol', 'carol'] }],
     ['a non-array selection', { president: 'alice' }],
-    ['a non-object ballot', 'alice'],
-    ['a missing ballot document', undefined],
-  ])('reports %s as an anomaly without corrupting the count', (_label, ballot) => {
-    const { results, anomalies } = tally(QUESTIONS, [{ president: ['bob'] }, ballot])
+    ['a non-object vote', 'alice'],
+    ['a missing vote document', undefined],
+  ])('reports %s as an anomaly without corrupting the count', (_label, vote) => {
+    const { results, anomalies } = tally(QUESTIONS, [{ president: ['bob'] }, vote])
     expect(anomalies).toBe(1)
     expect(results.president.bob).toBe(1)
     expect(Object.keys(results.president).sort()).toEqual(['alice', 'bob', 'nobody'])

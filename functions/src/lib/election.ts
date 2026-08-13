@@ -7,9 +7,8 @@
 // the request loudly, never produce a half-counted election.
 
 import { failedPrecondition } from '../errors.js'
-import type { BallotType, ElectionQuestion, ElectionStatus } from '../model.js'
+import type { ElectionQuestion, ElectionStatus } from '../model.js'
 
-const BALLOT_TYPES: readonly BallotType[] = ['secret', 'recorded']
 const ELECTION_STATUSES: readonly ElectionStatus[] = ['draft', 'open', 'closed']
 
 const MAX_QUESTIONS = 50
@@ -17,7 +16,6 @@ const MAX_OPTIONS_PER_QUESTION = 100
 
 export interface StoredElection {
   id: string
-  ballotType: BallotType
   status: ElectionStatus
   opensAt: number
   closesAt: number
@@ -48,10 +46,6 @@ export function parseElection(id: string, data: unknown): StoredElection {
   if (typeof status !== 'string' || !ELECTION_STATUSES.includes(status as ElectionStatus)) {
     throw malformed('status is invalid')
   }
-  const ballotType = record.ballotType
-  if (typeof ballotType !== 'string' || !BALLOT_TYPES.includes(ballotType as BallotType)) {
-    throw malformed('ballotType is invalid')
-  }
 
   const opensAt = asFiniteNumber(record.opensAt, 'opensAt')
   const closesAt = asFiniteNumber(record.closesAt, 'closesAt')
@@ -62,7 +56,6 @@ export function parseElection(id: string, data: unknown): StoredElection {
   return {
     id,
     status: status as ElectionStatus,
-    ballotType: ballotType as BallotType,
     opensAt,
     closesAt,
     questions: parseQuestions(record.questions),

@@ -7,7 +7,6 @@ import { Dialog } from '../ds/components/feedback/Dialog'
 import { Toast } from '../ds/components/feedback/Toast'
 import { Field } from '../ds/components/forms/Field'
 import { Input } from '../ds/components/forms/Input'
-import { Select } from '../ds/components/forms/Select'
 import { Textarea } from '../ds/components/forms/Textarea'
 import { useAuth } from '../lib/auth'
 import { fromLocalInput, toLocalInput } from '../lib/datetime'
@@ -17,14 +16,13 @@ import {
   deleteDraft,
   extendCloseTime,
   listElectionsAdmin,
-  BALLOT_NOTICE,
   openElection,
   updateDraftElection,
   type ElectionDraftInput,
   type ElectionRecord,
 } from '../lib/elections'
 import { formatEventDate, formatEventTime } from '../lib/events'
-import type { BallotType, ElectionQuestion, ElectionStatus } from '../lib/types'
+import type { ElectionQuestion, ElectionStatus } from '../lib/types'
 
 const STATUS_TONE: Record<ElectionStatus, 'neutral' | 'accent' | 'info'> = {
   draft: 'neutral',
@@ -52,7 +50,6 @@ interface FormState {
   editingId: string | null
   title: string
   description: string
-  ballotType: BallotType
   opensAt: string
   closesAt: string
   questions: ElectionQuestion[]
@@ -62,7 +59,6 @@ const EMPTY: FormState = {
   editingId: null,
   title: '',
   description: '',
-  ballotType: 'secret',
   opensAt: '',
   closesAt: '',
   questions: [],
@@ -147,7 +143,6 @@ export default function AdminElections() {
       editingId: record.id,
       title: record.title,
       description: record.description,
-      ballotType: record.ballotType,
       opensAt: toLocalInput(record.opensAt),
       closesAt: toLocalInput(record.closesAt),
       questions: record.questions,
@@ -166,7 +161,6 @@ export default function AdminElections() {
     const input: ElectionDraftInput = {
       title: form.title.trim(),
       description: form.description.trim(),
-      ballotType: form.ballotType,
       opensAt: fromLocalInput(form.opensAt) as number,
       closesAt: fromLocalInput(form.closesAt) as number,
       questions: form.questions.map((question) => ({
@@ -271,23 +265,6 @@ export default function AdminElections() {
               onChange={(event) => setForm({ ...form, description: event.target.value })}
             />
           </Field>
-          <Field label="Ballot type" htmlFor="election-ballot-type">
-            <Select
-              id="election-ballot-type"
-              value={form.ballotType}
-              options={[
-                { value: 'secret', label: 'secret' },
-                { value: 'recorded', label: 'recorded' },
-              ]}
-              onChange={(event) =>
-                setForm({ ...form, ballotType: event.target.value as BallotType })
-              }
-            />
-          </Field>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-            <span style={META}>{`secret — ${BALLOT_NOTICE.secret}`}</span>
-            <span style={META}>{`recorded — ${BALLOT_NOTICE.recorded}`}</span>
-          </div>
           <div style={{ display: 'flex', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
             <Field label="Opens" htmlFor="election-opens" required>
               <Input
@@ -460,9 +437,9 @@ export default function AdminElections() {
             <span style={{ font: 'var(--type-h3)', fontSize: 'var(--text-lg)' }}>
               {record.title}
             </span>
-            <span style={META}>{`${record.ballotType} ballot · opens ${when(
-              record.opensAt,
-            )} · closes ${when(record.closesAt)}`}</span>
+            <span style={META}>{`opens ${when(record.opensAt)} · closes ${when(
+              record.closesAt,
+            )}`}</span>
             <span style={META}>
               {record.turnout === undefined
                 ? `${record.questions.length} ${

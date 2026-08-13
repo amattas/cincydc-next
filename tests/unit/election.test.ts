@@ -8,7 +8,6 @@ const CLOSES_AT = OPENS_AT + 86_400_000
 const ELECTION = {
   title: 'Board 2026',
   description: '',
-  ballotType: 'secret',
   status: 'open',
   opensAt: OPENS_AT,
   closesAt: CLOSES_AT,
@@ -37,7 +36,6 @@ describe('parseElection', () => {
   test.each<[label: string, data: unknown, expected: Outcome]>([
     ['accepts a well-formed election', ELECTION, 'ok'],
     ['rejects an unknown status', withOverride({ status: 'cancelled' }), 'failed-precondition'],
-    ['rejects an unknown ballotType', withOverride({ ballotType: 'proxy' }), 'failed-precondition'],
     [
       'rejects a window that closes before it opens',
       withOverride({ closesAt: OPENS_AT - 1 }),

@@ -12,8 +12,7 @@ import { useAuth } from '../lib/auth'
 import {
   BALLOT_NOTICE,
   callCastVote,
-  getOwnRecordedVote,
-  getVoterMarker,
+  getOwnVote,
   listElectionsForMember,
   tallyQuestion,
   type ElectionRecord,
@@ -164,7 +163,7 @@ function Ballot({
         }
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-          <span>{BALLOT_NOTICE[election.ballotType]}</span>
+          <span>{BALLOT_NOTICE}</span>
           {election.questions.map((question) => (
             <div
               key={question.id}
@@ -179,6 +178,23 @@ function Ballot({
           <span style={META}>You cannot change a ballot once it is cast.</span>
         </div>
       </Dialog>
+    </div>
+  )
+}
+
+/** What you picked, readable only by you. Rendered wherever you have voted. */
+function OwnVote({ election, choices }: { election: ElectionRecord; choices: BallotChoices }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+      <SectionLabel>your vote</SectionLabel>
+      {election.questions.map((question) => (
+        <span key={question.id} style={META}>
+          {`${question.text} — `}
+          <span style={{ color: 'var(--accent-text)' }}>
+            {labelsFor(question, choices[question.id] ?? [])}
+          </span>
+        </span>
+      ))}
     </div>
   )
 }
@@ -249,7 +265,8 @@ export default function MemberElections() {
   const { user, loading: authLoading } = useAuth()
   const uid = user?.uid ?? null
   const [elections, setElections] = useState<ElectionRecord[]>([])
-  const [voted, setVoted] = useState<Record<string, boolean>>({})
+  // One map does both jobs: a present entry means you voted, and it holds what
+  // you picked. Nothing else about anyone else's ballot is readable.
   const [ownVotes, setOwnVotes] = useState<Record<string, BallotChoices>>({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -270,24 +287,16 @@ export default function MemberElections() {
         return
       }
       const list = result.value
-      // A marker per election is the only way to know you already voted — the
-      // ballots themselves are not readable, by design.
-      const markers = await Promise.all(list.map((item) => getVoterMarker(item.id, uid)))
-      const votedMap: Record<string, boolean> = {}
-      list.forEach((item, index) => {
-        const marker = markers[index]
-        votedMap[item.id] = marker.ok && marker.value !== null
-      })
-      const recorded = list.filter((item) => item.ballotType === 'recorded' && votedMap[item.id])
-      const votes = await Promise.all(recorded.map((item) => getOwnRecordedVote(item.id, uid)))
+      // Your own ballot document is the record that you voted and of what you
+      // picked; it is the only ballot any client is allowed to read.
+      const votes = await Promise.all(list.map((item) => getOwnVote(item.id, uid)))
       const voteMap: Record<string, BallotChoices> = {}
-      recorded.forEach((item, index) => {
+      list.forEach((item, index) => {
         const vote = votes[index]
         if (vote.ok && vote.value) voteMap[item.id] = vote.value.choices
       })
       if (!live) return
       setElections(list)
-      setVoted(votedMap)
       setOwnVotes(voteMap)
       setError(null)
       setLoading(false)
@@ -305,10 +314,7 @@ export default function MemberElections() {
       setToast({ tone: 'error', message: result.message })
       return
     }
-    setVoted((current) => ({ ...current, [election.id]: true }))
-    if (election.ballotType === 'recorded') {
-      setOwnVotes((current) => ({ ...current, [election.id]: choices }))
-    }
+    setOwnVotes((current) => ({ ...current, [election.id]: choices }))
     setOpenBallot(null)
     setToast({ tone: 'success', message: 'ballot cast. thanks for voting.' })
   }
@@ -338,7 +344,7 @@ export default function MemberElections() {
           header={
             <>
               <span>{`ballot_${election.id}.md`}</span>
-              {voted[election.id] ? (
+              {ownVotes[election.id] ? (
                 <Badge tone="accent">
                   <Icon name="check" size={12} />
                   {' voted'}
@@ -365,12 +371,15 @@ export default function MemberElections() {
             >
               {election.description}
             </span>
-            <span style={META}>{BALLOT_NOTICE[election.ballotType]}</span>
+            <span style={META}>{BALLOT_NOTICE}</span>
             <span style={META}>{`closes ${when(election.closesAt)}`}</span>
-            {voted[election.id] ? (
-              <span style={{ font: 'var(--type-small)', color: 'var(--accent-text)' }}>
-                Your ballot is in. Results post when the board closes voting.
-              </span>
+            {ownVotes[election.id] ? (
+              <>
+                <span style={{ font: 'var(--type-small)', color: 'var(--accent-text)' }}>
+                  Your ballot is in. Results post when the board closes voting.
+                </span>
+                <OwnVote election={election} choices={ownVotes[election.id]} />
+              </>
             ) : openBallot === election.id ? (
               <Ballot
                 election={election}
@@ -411,17 +420,7 @@ export default function MemberElections() {
             </span>
             <Results election={election} />
             {ownVotes[election.id] && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-                <SectionLabel>your vote</SectionLabel>
-                {election.questions.map((question) => (
-                  <span key={question.id} style={META}>
-                    {`${question.text} — `}
-                    <span style={{ color: 'var(--accent-text)' }}>
-                      {labelsFor(question, ownVotes[election.id][question.id] ?? [])}
-                    </span>
-                  </span>
-                ))}
-              </div>
+              <OwnVote election={election} choices={ownVotes[election.id]} />
             )}
           </div>
         </Card>

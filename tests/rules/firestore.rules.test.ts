@@ -81,11 +81,10 @@ function profile(handle: string, status: string) {
   }
 }
 
-function election(status: string, ballotType: string) {
+function election(status: string) {
   return {
     title: `Board (${status})`,
     description: '',
-    ballotType,
     status,
     opensAt: 1_700_000_000_000,
     closesAt: 1_800_000_000_000,
@@ -121,26 +120,20 @@ async function seed(): Promise<void> {
       status: 'draft',
     })
 
-    await set('elections/open-election', election('open', 'secret'))
+    await set('elections/open-election', election('open'))
     await set('elections/closed-election', {
-      ...election('closed', 'secret'),
+      ...election('closed'),
       results: { president: { alice: 1, bob: 0 } },
       turnout: 1,
       closedAt: 1_800_000_000_001,
     })
-    await set('elections/draft-election', election('draft', 'secret'))
-    await set('elections/recorded-election', election('open', 'recorded'))
+    await set('elections/draft-election', election('draft'))
 
-    await set(`elections/open-election/voters/${MEMBER}`, { votedAt: 1_700_000_000_000 })
-    await set(`elections/open-election/voters/${OTHER}`, { votedAt: 1_700_000_000_000 })
-    await set('elections/open-election/ballots/ballot-1', {
-      choices: { president: ['alice'] },
-    })
-    await set(`elections/recorded-election/votes/${MEMBER}`, {
+    await set(`elections/open-election/votes/${MEMBER}`, {
       choices: { president: ['alice'] },
       votedAt: 1_700_000_000_000,
     })
-    await set(`elections/recorded-election/votes/${OTHER}`, {
+    await set(`elections/open-election/votes/${OTHER}`, {
       choices: { president: ['bob'] },
       votedAt: 1_700_000_000_000,
     })
@@ -392,13 +385,13 @@ const cases: AccessCase[] = [
     name: 'admin creates a draft election',
     actor: 'admin',
     allowed: true,
-    run: (db) => f.setDoc(f.doc(db, 'elections/new-election'), election('draft', 'secret')),
+    run: (db) => f.setDoc(f.doc(db, 'elections/new-election'), election('draft')),
   },
   {
     name: 'admin cannot create an election that is already open',
     actor: 'admin',
     allowed: false,
-    run: (db) => f.setDoc(f.doc(db, 'elections/pre-opened'), election('open', 'secret')),
+    run: (db) => f.setDoc(f.doc(db, 'elections/pre-opened'), election('open')),
   },
   {
     name: 'admin cannot create an election with results attached',
@@ -406,7 +399,7 @@ const cases: AccessCase[] = [
     allowed: false,
     run: (db) =>
       f.setDoc(f.doc(db, 'elections/pre-tallied'), {
-        ...election('draft', 'secret'),
+        ...election('draft'),
         results: { president: { alice: 99, bob: 0 } },
       }),
   },
@@ -416,7 +409,7 @@ const cases: AccessCase[] = [
     allowed: false,
     run: (db) =>
       f.setDoc(f.doc(db, 'elections/misattributed'), {
-        ...election('draft', 'secret'),
+        ...election('draft'),
         createdBy: MEMBER,
       }),
   },
@@ -478,7 +471,7 @@ const cases: AccessCase[] = [
     run: (db) => f.deleteDoc(f.doc(db, 'elections/draft-election')),
   },
   {
-    name: 'admin cannot delete an election that holds ballots',
+    name: 'admin cannot delete an election that holds votes',
     actor: 'admin',
     allowed: false,
     run: (db) => f.deleteDoc(f.doc(db, 'elections/open-election')),
@@ -487,80 +480,57 @@ const cases: AccessCase[] = [
     name: 'member cannot create an election',
     actor: 'member',
     allowed: false,
-    run: (db) => f.setDoc(f.doc(db, 'elections/member-made'), election('draft', 'secret')),
+    run: (db) => f.setDoc(f.doc(db, 'elections/member-made'), election('draft')),
   },
 
-  // ---- ballots and turnout ------------------------------------------------
+  // ---- votes: attributable in the database, never through the app ----------
   {
-    name: 'member confirms their own turnout marker',
+    name: 'member reads back their own vote',
     actor: 'member',
     allowed: true,
-    run: (db) => f.getDoc(f.doc(db, `elections/open-election/voters/${MEMBER}`)),
+    run: (db) => f.getDoc(f.doc(db, `elections/open-election/votes/${MEMBER}`)),
   },
   {
-    name: 'member cannot check whether another member voted',
+    name: 'member cannot read another member’s vote',
     actor: 'member',
     allowed: false,
-    run: (db) => f.getDoc(f.doc(db, `elections/open-election/voters/${OTHER}`)),
+    run: (db) => f.getDoc(f.doc(db, `elections/open-election/votes/${OTHER}`)),
   },
   {
-    name: 'member cannot list the roll of who voted',
-    actor: 'member',
-    allowed: false,
-    run: (db) => f.getDocs(f.collection(db, 'elections/open-election/voters')),
-  },
-  {
-    name: 'member cannot forge a turnout marker',
-    actor: 'member',
-    allowed: false,
-    run: (db) => f.setDoc(f.doc(db, `elections/open-election/voters/${MEMBER}`), { votedAt: 1 }),
-  },
-  {
-    name: 'member cannot read secret ballots',
-    actor: 'member',
-    allowed: false,
-    run: (db) => f.getDocs(f.collection(db, 'elections/open-election/ballots')),
-  },
-  {
-    name: 'admin cannot read secret ballots either',
+    name: 'admin cannot read another member’s vote',
     actor: 'admin',
     allowed: false,
-    run: (db) => f.getDoc(f.doc(db, 'elections/open-election/ballots/ballot-1')),
+    run: (db) => f.getDoc(f.doc(db, `elections/open-election/votes/${OTHER}`)),
   },
   {
-    name: 'member cannot stuff the ballot box',
+    name: 'member cannot list the votes cast',
+    actor: 'member',
+    allowed: false,
+    run: (db) => f.getDocs(f.collection(db, 'elections/open-election/votes')),
+  },
+  {
+    name: 'admin cannot list the votes cast either',
+    actor: 'admin',
+    allowed: false,
+    run: (db) => f.getDocs(f.collection(db, 'elections/open-election/votes')),
+  },
+  {
+    name: 'member cannot rewrite their own vote',
     actor: 'member',
     allowed: false,
     run: (db) =>
-      f.addDoc(f.collection(db, 'elections/open-election/ballots'), {
-        choices: { president: ['alice'] },
+      f.updateDoc(f.doc(db, `elections/open-election/votes/${MEMBER}`), {
+        choices: { president: ['bob'] },
       }),
   },
   {
-    name: 'member reads their own recorded vote',
-    actor: 'member',
-    allowed: true,
-    run: (db) => f.getDoc(f.doc(db, `elections/recorded-election/votes/${MEMBER}`)),
-  },
-  {
-    name: 'member cannot read another member’s recorded vote',
-    actor: 'member',
-    allowed: false,
-    run: (db) => f.getDoc(f.doc(db, `elections/recorded-election/votes/${OTHER}`)),
-  },
-  {
-    name: 'admin audits recorded votes',
-    actor: 'admin',
-    allowed: true,
-    run: (db) => f.getDocs(f.collection(db, 'elections/recorded-election/votes')),
-  },
-  {
-    name: 'member cannot rewrite their recorded vote',
+    name: 'member cannot cast a vote outside castVote',
     actor: 'member',
     allowed: false,
     run: (db) =>
-      f.updateDoc(f.doc(db, `elections/recorded-election/votes/${MEMBER}`), {
-        choices: { president: ['bob'] },
+      f.setDoc(f.doc(db, `elections/open-election/votes/${PENDING}`), {
+        choices: { president: ['alice'] },
+        votedAt: 1,
       }),
   },
 

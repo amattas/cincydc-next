@@ -61,7 +61,6 @@ service cloud.firestore {
     // ballots already cast.
     function ballotFrozen() {
       return request.resource.data.questions == resource.data.questions
-        && request.resource.data.ballotType == resource.data.ballotType
         && request.resource.data.opensAt == resource.data.opensAt;
     }
 
@@ -133,27 +132,27 @@ service cloud.firestore {
         && validStatusTransition()
         && (resource.data.get('status', 'draft') == 'draft' || ballotFrozen());
 
-      // Deleting an open or closed election would orphan its ballots and erase
-      // a published result; drafts hold no votes.
+      // Deleting an open or closed election would orphan its votes and erase a
+      // published result; drafts hold no votes.
       allow delete: if isAdmin() && resource.data.get('status', 'draft') == 'draft';
 
-      // Turnout marker: a member may confirm their own "voted" state. The roll
-      // of who voted is admin-only — for a secret ballot, knowing exactly who
-      // has voted (and when) is half of a correlation attack.
-      match /voters/{uid} {
-        allow get: if isAdmin() || isSelf(uid);
-        allow list: if isAdmin();
-        allow write: if false; // castVote function only
-      }
-      // Secret ballots: never client-readable, not even by admins — the tally
-      // is published on the election document at close.
-      match /ballots/{ballotId} {
-        allow read, write: if false; // castVote / closeElection functions only
-      }
-      // Recorded votes: a member may read their own; admins may audit.
+      // One document per voter, keyed by uid — that key IS the one-vote rule,
+      // so a vote is attributable in the database by design. The intent stated
+      // plainly: the board can reach raw votes with database credentials
+      // (Admin SDK or console), but NO client path exposes who voted how.
+      //   * get is self-only, so a member can confirm what they submitted;
+      //     admins get nothing here that they cannot already get from the
+      //     credentials above, so there is no reason to hand it to a session.
+      //   * list is denied to everyone, admins included: one unconstrained
+      //     query is the difference between "attributable in the database" and
+      //     "the ballot roll is an app feature".
+      //   * write is denied to everyone; castVote is the only writer, and it
+      //     is what enforces eligibility, the voting window and one vote each.
+      // The published results/turnout on the election document above stay the
+      // only tally the app surfaces.
       match /votes/{uid} {
-        allow get: if isAdmin() || isSelf(uid);
-        allow list: if isAdmin();
+        allow get: if isSelf(uid);
+        allow list: if false;
         allow write: if false; // castVote function only
       }
     }
