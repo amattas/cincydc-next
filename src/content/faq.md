@@ -21,20 +21,26 @@ Yes. Everything hands-on happens on systems built for it, with
 permission. We practice offense to get better at defense. Breaking
 into things you don't own isn't hacking culture — it's just a crime.
 
-## I'm in high school. Can I join?
+## How old do I have to be?
 
-Yes, from 13 up, with a parent or guardian's OK. Some content is
-labeled 18+, and the venue asks anyone under 18 to bring a parent or
-guardian to a first meetup.
+Three different numbers, so here they are in one place.
+
+**Any age to show up.** Meetups have no age floor. High schoolers are a
+real part of this room, not a tolerated exception.
+
+**13 to be a member.** A federal privacy law called COPPA means we
+can't keep member records for anyone younger, so voting in board
+elections and reading board meeting minutes start there.
+
+**18 for two smaller things.** The venue asks anyone younger to bring a
+parent or guardian to a first meetup, and some lab content is labeled
+18+ and says so up front.
 
 ## I'm under 13. Can I come?
 
 Yes — come to any meetup. Nothing about the meetings is members-only,
 and the price and skill floor are the same for you as for everyone.
-Membership is the one thing you can't have yet: a federal privacy law
-called COPPA means we can't keep member records under 13, so voting in
-board elections and reading board meeting minutes wait until your
-13th birthday.
+Membership is the one thing that waits: sign up on your 13th birthday.
 
 ## What's a CTF?
 

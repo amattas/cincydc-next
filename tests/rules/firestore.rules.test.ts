@@ -28,6 +28,8 @@ type Actor = 'public' | 'pending' | 'member' | 'admin'
 interface AccessCase {
   name: string
   actor: Actor
+  /** Signs in as this uid instead of the actor's default one. */
+  uid?: string
   allowed: boolean
   run: (db: Firestore) => Promise<unknown>
 }
@@ -36,7 +38,7 @@ let env: RulesTestEnvironment
 let f: typeof import('firebase/firestore')
 let rut: typeof import('@firebase/rules-unit-testing')
 
-function dbFor(actor: Actor): Firestore {
+function dbFor(actor: Actor, uid?: string): Firestore {
   switch (actor) {
     case 'public':
       return env.unauthenticatedContext().firestore() as unknown as Firestore
@@ -44,15 +46,15 @@ function dbFor(actor: Actor): Firestore {
       // Signed in, email verified, no role claim yet — a registered but
       // unapproved person.
       return env
-        .authenticatedContext(PENDING, { email_verified: true })
+        .authenticatedContext(uid ?? PENDING, { email_verified: true })
         .firestore() as unknown as Firestore
     case 'member':
       return env
-        .authenticatedContext(MEMBER, { email_verified: true, role: 'member' })
+        .authenticatedContext(uid ?? MEMBER, { email_verified: true, role: 'member' })
         .firestore() as unknown as Firestore
     case 'admin':
       return env
-        .authenticatedContext(ADMIN, { email_verified: true, role: 'admin' })
+        .authenticatedContext(uid ?? ADMIN, { email_verified: true, role: 'admin' })
         .firestore() as unknown as Firestore
   }
 }
@@ -82,6 +84,27 @@ function profile(handle: string, status: string) {
   }
 }
 
+// Profiles whose stored birthdate is unusable. registerProfile cannot produce
+// either one, so they stand in for an Admin SDK bug or a console edit that
+// damaged the record — the only ways a live document could reach this state.
+// validContactDetails asserts birthdate on the FULL post-write document, so
+// their owners lose the ability to edit contact details until the record is
+// repaired, even though the edit never touches the field.
+const DAMAGED_BIRTHDATE_PROFILES = [
+  { label: 'missing', uid: 'no-birthdate-uid', handle: 'nobday', value: undefined },
+  { label: 'malformed', uid: 'bad-birthdate-uid', handle: 'badbday', value: '4 May 1990' },
+] as const
+
+function profileWithBirthdate(handle: string, birthdate: string | undefined) {
+  const doc: Record<string, unknown> = profile(handle, 'approved')
+  if (birthdate === undefined) {
+    delete doc.birthdate
+  } else {
+    doc.birthdate = birthdate
+  }
+  return doc
+}
+
 function election(status: string) {
   return {
     title: `Board (${status})`,
@@ -102,6 +125,9 @@ async function seed(): Promise<void> {
     await set(`profiles/${MEMBER}`, profile('phr34k', 'approved'))
     await set(`profiles/${OTHER}`, profile('gibson', 'approved'))
     await set(`profiles/${PENDING}`, profile('newbie', 'pending'))
+    for (const { uid, handle, value } of DAMAGED_BIRTHDATE_PROFILES) {
+      await set(`profiles/${uid}`, profileWithBirthdate(handle, value))
+    }
     await set('handles/phr34k', { uid: MEMBER, handle: 'phr34k', createdAt: 1 })
 
     await set('events/published-event', {
@@ -179,6 +205,14 @@ const removedPathCases: AccessCase[] = REMOVED_PATHS.flatMap((path) =>
   ]),
 )
 
+const damagedBirthdateCases: AccessCase[] = DAMAGED_BIRTHDATE_PROFILES.map(({ label, uid }) => ({
+  name: `owner of a profile with a ${label} birthdate cannot edit contact details`,
+  actor: 'member',
+  uid,
+  allowed: false,
+  run: (db: Firestore) => f.updateDoc(f.doc(db, `profiles/${uid}`), { phone: '+1 513 555 0199' }),
+}))
+
 const cases: AccessCase[] = [
   ...removedPathCases,
 
@@ -226,11 +260,15 @@ const cases: AccessCase[] = [
     run: (db) => f.getDocs(f.collection(db, 'profiles')),
   },
   {
+    // Also the positive half of the birthdate shape guard: validContactDetails
+    // runs over the whole post-write document, and this fixture's birthdate is
+    // well formed, so the assertion has to let an ordinary edit through.
     name: 'owner updates their own contact details',
     actor: 'member',
     allowed: true,
     run: (db) => f.updateDoc(f.doc(db, `profiles/${MEMBER}`), { phone: '+1 513 555 0199' }),
   },
+  ...damagedBirthdateCases,
   {
     name: 'owner cannot self-approve by writing status',
     actor: 'pending',
@@ -651,8 +689,8 @@ describe.skipIf(!EMULATOR)('firestore.rules access matrix', () => {
     await env.clearFirestore()
   })
 
-  test.each(cases)('$name', async ({ actor, allowed, run }) => {
-    const db = dbFor(actor)
+  test.each(cases)('$name', async ({ actor, uid, allowed, run }) => {
+    const db = dbFor(actor, uid)
     await (allowed ? rut.assertSucceeds(run(db)) : rut.assertFails(run(db)))
   })
 

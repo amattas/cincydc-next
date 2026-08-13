@@ -34,5 +34,6 @@ private. We'd rather hear about it twice than not at all.
 
 ## Under 18
 
-Minors are welcome with a parent or guardian's OK. Some lab content
-is 18+ and will say so up front.
+Minors are welcome at every meetup. The venue asks anyone under 18 to
+bring a parent or guardian the first time, and some lab content is 18+
+and says so up front. The FAQ lists all three age rules in one place.

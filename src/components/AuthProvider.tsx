@@ -1,15 +1,7 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { onIdTokenChanged, type User } from 'firebase/auth'
-import { auth, firebaseConfigured } from './firebase'
-import type { Role } from './types'
-
-interface AuthState {
-  user: User | null
-  role: Role | null
-  loading: boolean
-}
-
-const AuthContext = createContext<AuthState>({ user: null, role: null, loading: true })
+import { useEffect, useState, type ReactNode } from 'react'
+import { onIdTokenChanged } from 'firebase/auth'
+import { auth, firebaseConfigured } from '../lib/firebase'
+import { AuthContext, type AuthState } from '../lib/auth'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   // With no Firebase config there is nothing to subscribe to: settle
@@ -35,12 +27,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>
-}
-
-export function useAuth(): AuthState {
-  return useContext(AuthContext)
-}
-
-export function isMemberRole(role: Role | null): boolean {
-  return role === 'member' || role === 'admin'
 }

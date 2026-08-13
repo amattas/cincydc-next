@@ -3,7 +3,8 @@
 // (Regression: a top-level getAuth() once threw auth/invalid-api-key at module
 // eval and white-screened every route before React mounted.)
 import { render, screen } from '@testing-library/react'
-import { AuthProvider, useAuth } from './auth'
+import { AuthProvider } from '../components/AuthProvider'
+import { useAuth } from './auth'
 import * as firebase from './firebase'
 
 // firebase/firestore alone is stubbed: its gRPC transport cannot load under

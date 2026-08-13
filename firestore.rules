@@ -33,13 +33,35 @@ service cloud.firestore {
     // FULL post-write document (request.resource.data), so it also rejects
     // field deletions such as removing legalName.
     //
-    // birthdate is deliberately NOT asserted here. The affectedKeys().hasOnly()
-    // test on the update rule already denies adding, changing or deleting it,
-    // and requiring it to exist in the post-write document would break contact
-    // edits for every profile created before birthdate was collected.
+    // birthdate is asserted here even though a member may never write it. The
+    // two tests answer different questions and both are wanted: the
+    // affectedKeys().hasOnly() clause on the update rule decides WHO may change
+    // the field, this function decides whether the resulting document is well
+    // formed. birthdate is the value the COPPA age gate was checked against, so
+    // a profile that has lost it — or holds something that is not a calendar
+    // date — is a record to stop maintaining and look at, not one to carry
+    // quietly forward on the next address correction.
+    //
+    // The pattern mirrors BIRTHDATE_PATTERN in functions/src/lib/profile.ts.
+    // registerProfile applies that same pattern AND rejects impossible dates
+    // (2026-02-30), years before 1900 and future dates, so this test is strictly
+    // looser than the one that wrote the value and cannot deny a birthdate the
+    // server accepted.
+    //
+    // handle, email, status and createdAt are server-set too but stay
+    // unasserted on purpose. Each is immutable in this write already, none is
+    // evidence of an eligibility decision, and a rules-side copy of their shape
+    // would be a second definition of a tunable policy (handle length, the
+    // status enum) or of a serialization detail (createdAt's numeric type) —
+    // one that, once it drifts from the server, locks a member out of
+    // correcting their own address with no security gain. An email pattern
+    // would be worse than useless: the address comes from the verified ID
+    // token, and the IdP, not this file, is the authority on its form.
     function validContactDetails(data) {
       return data.legalName is string
         && data.legalName.size() >= 2 && data.legalName.size() <= 100
+        && data.birthdate is string
+        && data.birthdate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && data.phone is string
         && data.phone.size() >= 7 && data.phone.size() <= 24
         && data.address is map

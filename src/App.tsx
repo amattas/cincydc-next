@@ -1,7 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 import { RequireAdmin, RequireMember } from './components/guards'
 import SiteChrome from './components/SiteChrome'
-import { AuthProvider } from './lib/auth'
+import { AuthProvider } from './components/AuthProvider'
 import AdminElections from './pages/AdminElections'
 import AdminEvents from './pages/AdminEvents'
 import AdminMembers from './pages/AdminMembers'

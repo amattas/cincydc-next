@@ -633,7 +633,8 @@ function ProfileStep({ onDone }: { onDone: () => void }) {
         </Field>
         <Note>
           Under 18: bring a parent or guardian to your first meetup. That is the venue&apos;s rule
-          about attending, not ours about membership.
+          about attending, not ours about membership. The <Link to="/faq">FAQ</Link> lists every age
+          rule in one place.
         </Note>
         <Checkbox
           checked={coc}
