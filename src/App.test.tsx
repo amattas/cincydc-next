@@ -10,6 +10,7 @@ vi.mock('./lib/firebase', () => ({
   auth: {},
   db: {},
   functions: {},
+  storage: {},
 }))
 vi.mock('firebase/auth', () => ({
   onIdTokenChanged: (_auth: unknown, next: (user: null) => void) => {
@@ -26,6 +27,7 @@ vi.mock('firebase/auth', () => ({
 }))
 vi.mock('firebase/firestore', () => ({}))
 vi.mock('firebase/functions', () => ({}))
+vi.mock('firebase/storage', () => ({}))
 
 const routes: [string, () => HTMLElement][] = [
   ['/', () => screen.getByRole('heading', { name: /def con group/i })],
@@ -37,7 +39,12 @@ const routes: [string, () => HTMLElement][] = [
   // Guarded: a signed-out visitor is redirected to the sign-in screen.
   ['/members', () => screen.getByRole('heading', { level: 1, name: /^sign in$/i })],
   ['/members/profile', () => screen.getByRole('heading', { level: 1, name: /^sign in$/i })],
+  ['/members/elections', () => screen.getByRole('heading', { level: 1, name: /^sign in$/i })],
+  ['/members/minutes', () => screen.getByRole('heading', { level: 1, name: /^sign in$/i })],
   ['/admin/members', () => screen.getByRole('heading', { level: 1, name: /^sign in$/i })],
+  ['/admin/elections', () => screen.getByRole('heading', { level: 1, name: /^sign in$/i })],
+  ['/admin/minutes', () => screen.getByRole('heading', { level: 1, name: /^sign in$/i })],
+  ['/admin/events', () => screen.getByRole('heading', { level: 1, name: /^sign in$/i })],
   ['/nope', () => screen.getByText(/err 404: page not found/i)],
 ]
 

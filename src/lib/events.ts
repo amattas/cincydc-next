@@ -1,6 +1,17 @@
-import { collection, getDocs, orderBy, query, where } from 'firebase/firestore'
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  orderBy,
+  query,
+  updateDoc,
+  where,
+} from 'firebase/firestore'
 import { useEffect, useState } from 'react'
 import { db, firebaseConfigured } from './firebase'
+import { attempt, type Result } from './service'
 import type { ChapterEvent } from './types'
 
 export interface PublishedEvent extends ChapterEvent {
@@ -90,4 +101,38 @@ export function isToday(startsAt: number, now = Date.now()): boolean {
   const a = new Date(startsAt)
   const b = new Date(now)
   return a.toDateString() === b.toDateString()
+}
+
+// --- Board-only writes. The public reads above stay status-constrained; these
+// run under the admin rules, which allow the unfiltered list and full CRUD.
+
+export interface EventRecord extends ChapterEvent {
+  id: string
+}
+
+/** Every event, drafts included, newest first — the board works backwards. */
+export function listEventsAdmin(): Promise<Result<EventRecord[]>> {
+  return attempt(async () => {
+    const snapshot = await getDocs(query(collection(db, 'events'), orderBy('startsAt', 'desc')))
+    return snapshot.docs.map((entry) => ({ id: entry.id, ...(entry.data() as ChapterEvent) }))
+  })
+}
+
+export function createEvent(input: ChapterEvent): Promise<Result<string>> {
+  return attempt(async () => {
+    const created = await addDoc(collection(db, 'events'), { ...input })
+    return created.id
+  })
+}
+
+export function updateEvent(id: string, input: ChapterEvent): Promise<Result<void>> {
+  return attempt(async () => {
+    await updateDoc(doc(db, 'events', id), { ...input })
+  })
+}
+
+export function deleteEvent(id: string): Promise<Result<void>> {
+  return attempt(async () => {
+    await deleteDoc(doc(db, 'events', id))
+  })
 }

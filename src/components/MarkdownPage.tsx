@@ -62,6 +62,11 @@ const components: Components = {
   ),
 }
 
+/** Markdown rendered with the ds type scale, without the page frame. */
+export function MarkdownBody({ markdown }: { markdown: string }) {
+  return <Markdown components={components}>{markdown}</Markdown>
+}
+
 export interface MarkdownPageProps {
   /** Uppercase eyebrow, rendered as `// label`. */
   label: string
@@ -88,7 +93,7 @@ export default function MarkdownPage({ label, markdown, children }: MarkdownPage
           marginBottom: 'var(--space-4)',
         }}
       >{`// ${label}`}</div>
-      <Markdown components={components}>{markdown}</Markdown>
+      <MarkdownBody markdown={markdown} />
       {children}
     </article>
   )

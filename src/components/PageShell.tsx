@@ -20,20 +20,28 @@ export interface PageProps {
   style?: CSSProperties
 }
 
+/** The one decorative tic in the system: a `// label` eyebrow above a section. */
+export function SectionLabel({ children }: { children: ReactNode }) {
+  return (
+    <div
+      style={{
+        font: 'var(--type-label)',
+        letterSpacing: 'var(--tracking-caps)',
+        textTransform: 'uppercase',
+        color: 'var(--accent-text)',
+      }}
+    >
+      {'// '}
+      {children}
+    </div>
+  )
+}
+
 /** Standard single-column page: eyebrow, h1, intro, content. */
 export function Page({ label, title, intro, children, style }: PageProps) {
   return (
     <div style={{ ...wrapper, ...style }}>
-      {label && (
-        <div
-          style={{
-            font: 'var(--type-label)',
-            letterSpacing: 'var(--tracking-caps)',
-            textTransform: 'uppercase',
-            color: 'var(--accent-text)',
-          }}
-        >{`// ${label}`}</div>
-      )}
+      {label && <SectionLabel>{label}</SectionLabel>}
       <h1 style={{ font: 'var(--type-h1)', margin: 0 }}>{title}</h1>
       {intro && (
         <p

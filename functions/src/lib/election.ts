@@ -49,10 +49,7 @@ export function parseElection(id: string, data: unknown): StoredElection {
     throw malformed('status is invalid')
   }
   const ballotType = record.ballotType
-  if (
-    typeof ballotType !== 'string' ||
-    !BALLOT_TYPES.includes(ballotType as BallotType)
-  ) {
+  if (typeof ballotType !== 'string' || !BALLOT_TYPES.includes(ballotType as BallotType)) {
     throw malformed('ballotType is invalid')
   }
 

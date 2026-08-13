@@ -45,10 +45,7 @@ export function requireVerifiedEmail(request: CallableRequest<unknown>): {
 } {
   const caller = callerOf(request)
   if (!caller.emailVerified || !caller.email) {
-    throw new HttpsError(
-      'failed-precondition',
-      'Verify your email address before registering.',
-    )
+    throw new HttpsError('failed-precondition', 'Verify your email address before registering.')
   }
   return { uid: caller.uid, email: caller.email }
 }
@@ -101,7 +98,7 @@ export async function run<T>(name: string, handler: () => Promise<T>): Promise<T
     }
     logger.error(`${name} failed`, {
       function: name,
-      error: error instanceof Error ? error.stack ?? error.message : String(error),
+      error: error instanceof Error ? (error.stack ?? error.message) : String(error),
     })
     throw new HttpsError('internal', 'Something went wrong. Please try again.')
   }

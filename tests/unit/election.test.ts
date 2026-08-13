@@ -38,9 +38,21 @@ describe('parseElection', () => {
     ['accepts a well-formed election', ELECTION, 'ok'],
     ['rejects an unknown status', withOverride({ status: 'cancelled' }), 'failed-precondition'],
     ['rejects an unknown ballotType', withOverride({ ballotType: 'proxy' }), 'failed-precondition'],
-    ['rejects a window that closes before it opens', withOverride({ closesAt: OPENS_AT - 1 }), 'failed-precondition'],
-    ['rejects a non-numeric window bound', withOverride({ closesAt: '2026-01-01' }), 'failed-precondition'],
-    ['rejects an election with no questions', withOverride({ questions: [] }), 'failed-precondition'],
+    [
+      'rejects a window that closes before it opens',
+      withOverride({ closesAt: OPENS_AT - 1 }),
+      'failed-precondition',
+    ],
+    [
+      'rejects a non-numeric window bound',
+      withOverride({ closesAt: '2026-01-01' }),
+      'failed-precondition',
+    ],
+    [
+      'rejects an election with no questions',
+      withOverride({ questions: [] }),
+      'failed-precondition',
+    ],
     [
       'rejects duplicate question ids that would merge two races',
       withOverride({ questions: [ELECTION.questions[0], ELECTION.questions[0]] }),

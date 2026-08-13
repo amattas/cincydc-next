@@ -2,11 +2,16 @@ import { Route, Routes } from 'react-router-dom'
 import { RequireAdmin, RequireMember } from './components/guards'
 import SiteChrome from './components/SiteChrome'
 import { AuthProvider } from './lib/auth'
+import AdminElections from './pages/AdminElections'
+import AdminEvents from './pages/AdminEvents'
 import AdminMembers from './pages/AdminMembers'
+import AdminMinutes from './pages/AdminMinutes'
 import Conduct from './pages/Conduct'
 import Faq from './pages/Faq'
 import Home from './pages/Home'
 import Join from './pages/Join'
+import MemberElections from './pages/MemberElections'
+import MemberMinutes from './pages/MemberMinutes'
 import MemberProfile from './pages/MemberProfile'
 import Members from './pages/Members'
 import NotFound from './pages/NotFound'
@@ -27,9 +32,14 @@ export default function App() {
           <Route element={<RequireMember />}>
             <Route path="/members" element={<Members />} />
             <Route path="/members/profile" element={<MemberProfile />} />
+            <Route path="/members/elections" element={<MemberElections />} />
+            <Route path="/members/minutes" element={<MemberMinutes />} />
           </Route>
           <Route element={<RequireAdmin />}>
             <Route path="/admin/members" element={<AdminMembers />} />
+            <Route path="/admin/elections" element={<AdminElections />} />
+            <Route path="/admin/minutes" element={<AdminMinutes />} />
+            <Route path="/admin/events" element={<AdminEvents />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Route>

@@ -125,9 +125,7 @@ async function main() {
   }
 
   // firebase-admin lives in the functions workspace, not the web app's.
-  const requireFromFunctions = createRequire(
-    new URL('../functions/package.json', import.meta.url),
-  )
+  const requireFromFunctions = createRequire(new URL('../functions/package.json', import.meta.url))
   const admin = requireFromFunctions('firebase-admin')
 
   admin.initializeApp({ credential: admin.credential.applicationDefault() })
@@ -167,12 +165,15 @@ async function main() {
   // Force a fresh ID token so the claim change takes effect on next sign-in.
   await auth.revokeRefreshTokens(uid)
 
-  await db.collection('auditLog').doc().create({
-    action: args.revoke ? 'admin.stepDown' : 'admin.grant',
-    actorUid: null, // CLI, authenticated by service-account credentials
-    targetUid: uid,
-    at: Date.now(),
-  })
+  await db
+    .collection('auditLog')
+    .doc()
+    .create({
+      action: args.revoke ? 'admin.stepDown' : 'admin.grant',
+      actorUid: null, // CLI, authenticated by service-account credentials
+      targetUid: uid,
+      at: Date.now(),
+    })
 
   console.log(
     `${args.revoke ? 'stepped down' : 'granted admin'}: ${uid} (${user.email ?? 'no email'}), previous role ${currentRole}.`,

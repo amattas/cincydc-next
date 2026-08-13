@@ -63,10 +63,38 @@ export interface Election {
   // Written once by closeElection: per question, per option, vote count.
   results?: Record<string, Record<string, number>>
   turnout?: number
+  closedAt?: number // server-only: set by closeElection
 }
 
 // choices: questionId -> selected optionIds
 export type BallotChoices = Record<string, string[]>
+
+// Server-written document shapes below are kept in sync by hand with
+// functions/src/model.ts — change them in both places.
+
+// handles/{lowercased handle} — server-written uniqueness reservation.
+export interface HandleReservation {
+  uid: string
+  handle: string // as typed by the member, original case
+  createdAt: number
+}
+
+// elections/{id}/voters/{uid} — turnout marker, holds no ballot content.
+export interface VoterMarker {
+  votedAt: number
+}
+
+// elections/{id}/ballots/{autoId} — SECRET ballots. Must never carry a uid,
+// a precise timestamp, or any other value derived from the voter.
+export interface SecretBallot {
+  choices: BallotChoices
+}
+
+// elections/{id}/votes/{uid} — RECORDED votes, deliberately attributable.
+export interface RecordedVote {
+  choices: BallotChoices
+  votedAt: number
+}
 
 // minutes/{id}
 export interface Minutes {

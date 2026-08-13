@@ -22,10 +22,7 @@ import { onSchedule } from 'firebase-functions/scheduler'
 
 import { requireAdmin, requireApprovedMember, requireVerifiedEmail, run } from './callable.js'
 import { asDocumentId, asRecord, assertKnownFields } from './lib/validate.js'
-import {
-  closeDueElections,
-  closeElection as closeElectionLogic,
-} from './logic/elections.js'
+import { closeDueElections, closeElection as closeElectionLogic } from './logic/elections.js'
 import {
   approveMember as approveMemberLogic,
   revokeMember as revokeMemberLogic,

@@ -68,9 +68,7 @@ export function assertKnownFields(
   const unknownKeys = Object.keys(record).filter((key) => !allowed.includes(key))
   if (unknownKeys.length > 0) {
     // The key names came from the caller, so echoing them back leaks nothing.
-    throw invalidArgument(
-      `${field} has unsupported field(s): ${unknownKeys.sort().join(', ')}.`,
-    )
+    throw invalidArgument(`${field} has unsupported field(s): ${unknownKeys.sort().join(', ')}.`)
   }
 }
 
@@ -90,9 +88,7 @@ export function asString(value: unknown, field: string, rules: StringRules): str
   }
   const normalized = value.normalize('NFC').replace(/\s+/g, ' ').trim()
   if (normalized.length < rules.min || normalized.length > rules.max) {
-    throw invalidArgument(
-      `${field} must be between ${rules.min} and ${rules.max} characters.`,
-    )
+    throw invalidArgument(`${field} must be between ${rules.min} and ${rules.max} characters.`)
   }
   if (rules.pattern && !rules.pattern.test(normalized)) {
     throw invalidArgument(rules.requirement ?? `${field} is not in a valid format.`)

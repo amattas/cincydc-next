@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Page } from '../components/PageShell'
+import { Page, SectionLabel } from '../components/PageShell'
 import { StatusBadge } from '../components/StatusBadge'
 import { Badge } from '../ds/components/core/Badge'
 import { Card } from '../ds/components/core/Card'
@@ -11,6 +11,13 @@ const LINKS: [string, string, string, string][] = [
   ['/members/profile', 'user', 'Your profile', 'Handle, contact details, membership status.'],
   ['/members/elections', 'check-square', 'Elections', 'Board ballots. Open votes show up here.'],
   ['/members/minutes', 'file-text', 'Minutes', 'What the board decided, meeting by meeting.'],
+]
+
+const ADMIN_LINKS: [string, string][] = [
+  ['/admin/members', 'Review membership applications'],
+  ['/admin/elections', 'Run elections'],
+  ['/admin/minutes', 'Post meeting minutes'],
+  ['/admin/events', 'Manage the schedule'],
 ]
 
 export default function Members() {
@@ -79,9 +86,23 @@ export default function Members() {
         ))}
       </div>
       {role === 'admin' && (
-        <Link to="/admin/members" style={{ font: 'var(--type-small)' }}>
-          Board: review membership applications
-        </Link>
+        <>
+          <SectionLabel>admin</SectionLabel>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 'var(--space-3)',
+              font: 'var(--type-small)',
+            }}
+          >
+            {ADMIN_LINKS.map(([to, label]) => (
+              <Link key={to} to={to}>
+                {label}
+              </Link>
+            ))}
+          </div>
+        </>
       )}
     </Page>
   )

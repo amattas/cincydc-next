@@ -14,7 +14,11 @@ describe('validateHandle', () => {
     ['rejects one character above the maximum', 'a'.repeat(21), 'invalid-argument'],
     ['rejects spaces', 'two words', 'invalid-argument'],
     ['rejects punctuation used for display spoofing', 'root@dc513', 'invalid-argument'],
-    ['rejects path separators that would escape the handles collection', 'a/b/c', 'invalid-argument'],
+    [
+      'rejects path separators that would escape the handles collection',
+      'a/b/c',
+      'invalid-argument',
+    ],
     ['rejects non-ASCII Cyrillic lookalikes', 'phr\u0435\u0435k', 'invalid-argument'],
     ['rejects zero-width characters', 'ph\u200Br34k', 'invalid-argument'],
     ['rejects a handle with no alphanumeric character', '-_-', 'invalid-argument'],

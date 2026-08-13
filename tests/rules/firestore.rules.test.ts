@@ -97,8 +97,7 @@ function election(status: string, ballotType: string) {
 async function seed(): Promise<void> {
   await env.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore() as unknown as Firestore
-    const set = (path: string, data: Record<string, unknown>) =>
-      f.setDoc(f.doc(db, path), data)
+    const set = (path: string, data: Record<string, unknown>) => f.setDoc(f.doc(db, path), data)
 
     await set(`profiles/${MEMBER}`, profile('phr34k', 'approved'))
     await set(`profiles/${OTHER}`, profile('gibson', 'approved'))
@@ -208,8 +207,7 @@ const cases: AccessCase[] = [
     name: 'owner updates their own contact details',
     actor: 'member',
     allowed: true,
-    run: (db) =>
-      f.updateDoc(f.doc(db, `profiles/${MEMBER}`), { phone: '+1 513 555 0199' }),
+    run: (db) => f.updateDoc(f.doc(db, `profiles/${MEMBER}`), { phone: '+1 513 555 0199' }),
   },
   {
     name: 'owner cannot self-approve by writing status',
@@ -227,15 +225,13 @@ const cases: AccessCase[] = [
     name: 'owner cannot delete a required PII field',
     actor: 'member',
     allowed: false,
-    run: (db) =>
-      f.updateDoc(f.doc(db, `profiles/${MEMBER}`), { legalName: f.deleteField() }),
+    run: (db) => f.updateDoc(f.doc(db, `profiles/${MEMBER}`), { legalName: f.deleteField() }),
   },
   {
     name: 'owner cannot write an oversized legal name',
     actor: 'member',
     allowed: false,
-    run: (db) =>
-      f.updateDoc(f.doc(db, `profiles/${MEMBER}`), { legalName: 'a'.repeat(101) }),
+    run: (db) => f.updateDoc(f.doc(db, `profiles/${MEMBER}`), { legalName: 'a'.repeat(101) }),
   },
   {
     name: 'admin cannot edit another member’s PII from the client',
@@ -384,8 +380,7 @@ const cases: AccessCase[] = [
     name: 'member lists elections when the query is constrained to open',
     actor: 'member',
     allowed: true,
-    run: (db) =>
-      f.getDocs(f.query(f.collection(db, 'elections'), f.where('status', '==', 'open'))),
+    run: (db) => f.getDocs(f.query(f.collection(db, 'elections'), f.where('status', '==', 'open'))),
   },
   {
     name: 'member cannot list elections without a status constraint',
@@ -464,9 +459,7 @@ const cases: AccessCase[] = [
     allowed: false,
     run: (db) =>
       f.updateDoc(f.doc(db, 'elections/open-election'), {
-        questions: [
-          { ...QUESTIONS[0], options: [{ id: 'mallory', label: 'Mallory' }] },
-        ],
+        questions: [{ ...QUESTIONS[0], options: [{ id: 'mallory', label: 'Mallory' }] }],
       }),
   },
   {
@@ -520,8 +513,7 @@ const cases: AccessCase[] = [
     name: 'member cannot forge a turnout marker',
     actor: 'member',
     allowed: false,
-    run: (db) =>
-      f.setDoc(f.doc(db, `elections/open-election/voters/${MEMBER}`), { votedAt: 1 }),
+    run: (db) => f.setDoc(f.doc(db, `elections/open-election/voters/${MEMBER}`), { votedAt: 1 }),
   },
   {
     name: 'member cannot read secret ballots',

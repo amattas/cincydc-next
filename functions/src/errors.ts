@@ -45,5 +45,4 @@ export const failedPrecondition = (message: string): AppError =>
 
 export const notFound = (message: string): AppError => new AppError('not-found', message)
 
-export const alreadyExists = (message: string): AppError =>
-  new AppError('already-exists', message)
+export const alreadyExists = (message: string): AppError => new AppError('already-exists', message)

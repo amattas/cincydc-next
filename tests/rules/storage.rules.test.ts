@@ -153,10 +153,7 @@ describe.skipIf(!EMULATOR)('storage.rules access matrix', () => {
       storage: {
         host,
         port: Number(port),
-        rules: readFileSync(
-          fileURLToPath(new URL('../../storage.rules', import.meta.url)),
-          'utf8',
-        ),
+        rules: readFileSync(fileURLToPath(new URL('../../storage.rules', import.meta.url)), 'utf8'),
       },
     })
   })

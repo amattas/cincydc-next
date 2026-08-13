@@ -73,9 +73,7 @@ function validateSelection(question: ElectionQuestion, value: unknown): string[]
   }
   const limit = Math.min(question.maxSelections, optionIds.length)
   if (selected.size > limit) {
-    throw invalidArgument(
-      `choices.${question.id} allows at most ${limit} selection(s).`,
-    )
+    throw invalidArgument(`choices.${question.id} allows at most ${limit} selection(s).`)
   }
 
   // Election-defined order, not caller-supplied order.
