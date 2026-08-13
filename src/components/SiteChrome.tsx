@@ -1,6 +1,9 @@
+import { signOut } from 'firebase/auth'
 import type { CSSProperties, ReactNode } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { Wordmark } from '../ds/components/core/Wordmark'
+import { useAuth } from '../lib/auth'
+import { auth } from '../lib/firebase'
 
 const NAV_LINKS: [string, string][] = [
   ['/', 'Home'],
@@ -15,6 +18,42 @@ const labelStyle: CSSProperties = {
   font: 'var(--type-label)',
   letterSpacing: 'var(--tracking-caps)',
   textTransform: 'uppercase',
+}
+
+/** `$ exit` / `$ signin` — a shell affordance, not a second nav. */
+function SessionLink() {
+  const { user, loading } = useAuth()
+  const navigate = useNavigate()
+  if (loading) return null
+
+  const style: CSSProperties = {
+    ...labelStyle,
+    background: 'none',
+    border: 'none',
+    padding: '4px 0',
+    cursor: 'pointer',
+    color: 'var(--accent-text)',
+    textTransform: 'none',
+  }
+
+  if (!user) {
+    return (
+      <NavLink to="/signin" style={style}>
+        $ signin
+      </NavLink>
+    )
+  }
+  return (
+    <button
+      type="button"
+      style={style}
+      onClick={() => {
+        void signOut(auth).then(() => navigate('/'))
+      }}
+    >
+      $ exit
+    </button>
+  )
 }
 
 function NavBar() {
@@ -61,6 +100,9 @@ function NavBar() {
             </NavLink>
           ))}
         </nav>
+        <div style={{ marginLeft: 'auto' }}>
+          <SessionLink />
+        </div>
       </div>
     </header>
   )

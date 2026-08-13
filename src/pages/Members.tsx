@@ -1,40 +1,88 @@
-import { Terminal } from '../ds/components/core/Terminal'
+import { Link } from 'react-router-dom'
+import { Page } from '../components/PageShell'
+import { StatusBadge } from '../components/StatusBadge'
+import { Badge } from '../ds/components/core/Badge'
+import { Card } from '../ds/components/core/Card'
+import { Icon } from '../ds/components/core/Icon'
+import { useAuth } from '../lib/auth'
+import { useOwnProfile } from '../lib/members'
+
+const LINKS: [string, string, string, string][] = [
+  ['/members/profile', 'user', 'Your profile', 'Handle, contact details, membership status.'],
+  ['/members/elections', 'check-square', 'Elections', 'Board ballots. Open votes show up here.'],
+  ['/members/minutes', 'file-text', 'Minutes', 'What the board decided, meeting by meeting.'],
+]
 
 export default function Members() {
+  const { role } = useAuth()
+  const { profile } = useOwnProfile()
+
   return (
-    <div
-      style={{
-        maxWidth: 'var(--max-width)',
-        margin: '0 auto',
-        padding: 'var(--space-8) var(--gutter) 0',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 'var(--space-6)',
-        alignItems: 'flex-start',
-      }}
+    <Page
+      label="members"
+      title="Members area"
+      intro="Nothing here is required to attend. Membership exists so members can elect the board and read the minutes — meetups stay open to everyone either way."
     >
-      <h1 style={{ font: 'var(--type-h1)', margin: 0 }}>Members area</h1>
-      <Terminal
-        title="cincydc@dc513:~/members"
-        style={{ width: '100%', maxWidth: 560 }}
-        lines={[
-          { text: 'ls members/' },
-          { text: 'members area under construction', prompt: false, tone: 'accent' },
-          { text: 'elections  minutes  roster', prompt: false, tone: 'muted' },
-          { text: 'sign-in lands with the next release', prompt: false, tone: 'muted' },
-        ]}
-      />
-      <p
+      <div
         style={{
-          margin: 0,
-          font: 'var(--type-body)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 'var(--space-4)',
+          font: 'var(--type-small)',
           color: 'var(--text-muted)',
-          maxWidth: 'var(--max-measure)',
+          flexWrap: 'wrap',
         }}
       >
-        Nothing here is required to attend. Membership exists so members can elect the board and
-        read the minutes — meetups stay open to everyone either way.
-      </p>
-    </div>
+        <span>Membership</span>
+        {profile ? <StatusBadge status={profile.status} /> : <Badge>no application</Badge>}
+        {role === 'admin' && <Badge tone="info">board</Badge>}
+        {profile && <span>{`· handle ${profile.handle}`}</span>}
+      </div>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+          gap: 'var(--space-5)',
+          width: '100%',
+        }}
+      >
+        {LINKS.map(([to, icon, title, note]) => (
+          <Link key={to} to={to} style={{ border: 'none', textDecoration: 'none' }}>
+            <Card interactive style={{ height: '100%' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+                <span
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 'var(--space-3)',
+                    font: 'var(--type-h3)',
+                    fontSize: 'var(--text-lg)',
+                  }}
+                >
+                  <span style={{ color: 'var(--accent)', display: 'flex' }}>
+                    <Icon name={icon} size={16} />
+                  </span>
+                  {title}
+                </span>
+                <span
+                  style={{
+                    font: 'var(--type-small)',
+                    fontSize: 'var(--text-xs)',
+                    color: 'var(--text-faint)',
+                  }}
+                >
+                  {note}
+                </span>
+              </div>
+            </Card>
+          </Link>
+        ))}
+      </div>
+      {role === 'admin' && (
+        <Link to="/admin/members" style={{ font: 'var(--type-small)' }}>
+          Board: review membership applications
+        </Link>
+      )}
+    </Page>
   )
 }
