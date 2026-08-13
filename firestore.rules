@@ -1,0 +1,176 @@
+rules_version = '2';
+
+// Deny-by-default. Roles come from Auth custom claims set only by Cloud Functions:
+//   request.auth.token.role == 'admin' | 'member' | (absent = public)
+// Privileged mutations (voting, approval, registration, closing an election)
+// happen ONLY through callable Functions using the Admin SDK, which bypasses
+// these rules.
+//
+// READS AND QUERIES: rules are not filters. Where a rule tests resource.data,
+// Firestore only allows a collection query whose constraints prove the test —
+// an unconstrained list is rejected. Each such rule below states the query the
+// client has to issue. Those read tests are written as bare field comparisons
+// on purpose: Firestore proves a query against the literal shape of the
+// expression, so wrapping them in a helper (or data.get(..., default)) would
+// deny the query outright.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return signedIn() && request.auth.token.role == 'admin';
+    }
+    function isMember() {
+      return signedIn() && (request.auth.token.role == 'member' || isAdmin());
+    }
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Shape guard for the only profile fields a member may edit. Applied to the
+    // FULL post-write document (request.resource.data), so it also rejects
+    // field deletions such as removing legalName.
+    function validContactDetails(data) {
+      return data.legalName is string
+        && data.legalName.size() >= 2 && data.legalName.size() <= 100
+        && data.phone is string
+        && data.phone.size() >= 7 && data.phone.size() <= 24
+        && data.address is map
+        && data.address.keys().hasOnly(['street', 'city', 'state', 'zip'])
+        && data.address.keys().hasAll(['street', 'city', 'state', 'zip'])
+        && data.address.street is string && data.address.street.size() <= 120
+        && data.address.city is string && data.address.city.size() <= 80
+        && data.address.state is string && data.address.state.size() <= 40
+        && data.address.zip is string && data.address.zip.size() <= 10;
+    }
+
+    // draft -> open is the only board-driven transition. draft -> closed and
+    // open -> closed must go through the closeElection function, which computes
+    // results and turnout in the same transaction as the status change, and
+    // nothing reopens a closed election.
+    function validStatusTransition() {
+      let before = resource.data.get('status', 'draft');
+      let after = request.resource.data.get('status', 'draft');
+      return after == before || (before == 'draft' && after == 'open');
+    }
+
+    // Once voting has started the ballot itself is immutable: changing a
+    // question or an option id after votes exist would silently invalidate
+    // ballots already cast.
+    function ballotFrozen() {
+      return request.resource.data.questions == resource.data.questions
+        && request.resource.data.ballotType == resource.data.ballotType
+        && request.resource.data.opensAt == resource.data.opensAt;
+    }
+
+    // Member PII: readable by the owner and by admins (the board verifies real
+    // people before approving them). status/handle/email/createdAt are
+    // server-managed (registerProfile / approveMember). Members can NEVER read
+    // other members' profiles — the handle is the only shared field, and it is
+    // surfaced through server-written documents.
+    match /profiles/{uid} {
+      // get only: a member fetches their own document by uid. Listing the
+      // collection is admin-only and stated explicitly rather than left to
+      // depend on how an unbound {uid} wildcard evaluates during a query.
+      allow get: if isAdmin() || isSelf(uid);
+      allow list: if isAdmin();
+
+      // The owner may correct their own contact details, nothing else. Admins
+      // deliberately cannot edit someone else's PII from the client: the
+      // record of who a member claimed to be is what an election result rests
+      // on, so corrections go through the member.
+      allow update: if isSelf(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['legalName', 'address', 'phone'])
+        && validContactDetails(request.resource.data);
+
+      // registerProfile creates; deletion is a deliberate off-app action so
+      // that a stolen session cannot erase the record of who a member is.
+      allow create, delete: if false;
+    }
+
+    // Handle reservations (doc id = lowercased handle), server-written.
+    // Readable by members so the app can resolve a handle for display; holds no
+    // PII beyond the handle itself and the owning uid.
+    match /handles/{handle} {
+      allow get, list: if isMember();
+      allow write: if false; // registerProfile function only
+    }
+
+    // Public schedule. Anonymous and member list queries MUST constrain status:
+    //   query(collection('events'), where('status', '==', 'published'))
+    // An unfiltered list is denied for non-admins by design.
+    match /events/{id} {
+      allow get, list: if isAdmin() || resource.data.status == 'published';
+      allow create, update: if isAdmin()
+        && request.resource.data.get('status', '') in ['draft', 'published'];
+      allow delete: if isAdmin();
+    }
+
+    // Elections. Everything that decides an outcome — opening ballots,
+    // counting them, publishing results — is server-side; the rules only let
+    // the board author an election and let members read the ones that exist.
+    match /elections/{id} {
+      // Draft elections stay invisible to members. As above, a member's list
+      // query must constrain status:
+      //   where('status', 'in', ['open', 'closed'])
+      // (or two separate '==' queries if the 'in' form is rejected).
+      allow get, list: if isAdmin()
+        || (isMember() && resource.data.status in ['open', 'closed']);
+
+      // An election is authored as a draft and can only be opened from here.
+      // Results and turnout are never client-writable.
+      allow create: if isAdmin()
+        && request.resource.data.get('status', '') == 'draft'
+        && request.resource.data.createdBy == request.auth.uid
+        && !request.resource.data.keys().hasAny(['results', 'turnout', 'closedAt']);
+
+      allow update: if isAdmin()
+        && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['results', 'turnout', 'closedAt', 'createdBy'])
+        && validStatusTransition()
+        && (resource.data.get('status', 'draft') == 'draft' || ballotFrozen());
+
+      // Deleting an open or closed election would orphan its ballots and erase
+      // a published result; drafts hold no votes.
+      allow delete: if isAdmin() && resource.data.get('status', 'draft') == 'draft';
+
+      // Turnout marker: a member may confirm their own "voted" state. The roll
+      // of who voted is admin-only — for a secret ballot, knowing exactly who
+      // has voted (and when) is half of a correlation attack.
+      match /voters/{uid} {
+        allow get: if isAdmin() || isSelf(uid);
+        allow list: if isAdmin();
+        allow write: if false; // castVote function only
+      }
+      // Secret ballots: never client-readable, not even by admins — the tally
+      // is published on the election document at close.
+      match /ballots/{ballotId} {
+        allow read, write: if false; // castVote / closeElection functions only
+      }
+      // Recorded votes: a member may read their own; admins may audit.
+      match /votes/{uid} {
+        allow get: if isAdmin() || isSelf(uid);
+        allow list: if isAdmin();
+        allow write: if false; // castVote function only
+      }
+    }
+
+    match /minutes/{id} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+
+    // auditLog/{id}: written by the Admin SDK only (approveMember,
+    // revokeMember, closeElection and the grant-admin script). Intentionally
+    // has no allow rule — the catch-all below makes it unreadable and
+    // unwritable by every client, including admins, so the trail cannot be
+    // edited from the app.
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

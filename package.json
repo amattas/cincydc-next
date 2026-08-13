@@ -10,6 +10,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:unit": "vitest run tests/unit src",
+    "test:rules": "firebase emulators:exec --only firestore,storage \"vitest run tests/rules\"",
+    "functions:build": "npm --prefix functions run build",
     "lint": "eslint .",
     "format": "prettier --check .",
     "format:fix": "prettier --write ."

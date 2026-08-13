@@ -1,0 +1,39 @@
+rules_version = '2';
+
+// Deny-by-default, same claim model as firestore.rules:
+//   request.auth.token.role == 'admin' | 'member' | (absent = public)
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return signedIn() && request.auth.token.role == 'admin';
+    }
+    function isMember() {
+      return signedIn() && (request.auth.token.role == 'member' || isAdmin());
+    }
+
+    // Board meeting minutes PDFs: members read, admins write.
+    // create/update and delete are separate because request.resource is null on
+    // a delete — folding delete into `write` alongside a request.resource.size
+    // check makes every delete error out, leaving files that can never be
+    // removed.
+    match /minutes/{file} {
+      allow read: if isMember();
+      allow create, update: if isAdmin()
+        && request.resource.size < 20 * 1024 * 1024
+        && request.resource.contentType == 'application/pdf'
+        // The browser SDK lets the uploader set arbitrary object metadata; a
+        // .pdf name keeps the object from being served as something a browser
+        // will execute if the bucket is ever fronted by a CDN.
+        && file.matches('[A-Za-z0-9_.-]+[.]pdf')
+        && file.size() <= 128;
+      allow delete: if isAdmin();
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
