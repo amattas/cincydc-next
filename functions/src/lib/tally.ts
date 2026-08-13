@@ -46,6 +46,14 @@ export function tally(
         anomalies += 1
         continue
       }
+      // castVote enforces maxSelections on write; a stored ballot exceeding it
+      // means hand-edited data, so the whole selection is an anomaly rather
+      // than counted in full.
+      const question = questions.find((candidate) => candidate.id === questionId)
+      if (question && selection.length > Math.max(1, question.maxSelections)) {
+        anomalies += 1
+        continue
+      }
       const seen = new Set<string>()
       for (const optionId of selection) {
         if (typeof optionId !== 'string' || !known.has(optionId) || seen.has(optionId)) {

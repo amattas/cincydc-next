@@ -53,6 +53,8 @@ describe('tally', () => {
     ['a question that is not on the ballot', { mayor: ['alice'] }],
     ['an option that is not on the question', { president: ['mallory'] }],
     ['a duplicated option', { president: ['alice', 'alice'] }],
+    ['more selections than maxSelections', { president: ['alice', 'bob'] }],
+    ['a duplicated option within maxSelections', { 'at-large': ['carol', 'carol'] }],
     ['a non-array selection', { president: 'alice' }],
     ['a non-object ballot', 'alice'],
     ['a missing ballot document', undefined],

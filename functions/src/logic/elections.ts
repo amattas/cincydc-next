@@ -98,12 +98,21 @@ export async function closeElection(
     return { turnout: voterSnap.size, results, anomalies }
   })
 
-  await recordAudit(db, {
-    action: options.action,
-    actorUid: options.actorUid,
-    electionId,
-    at: now,
-  })
+  // The close is already committed; a failed audit write must not surface as
+  // an error for an action that succeeded. Log it for operator follow-up.
+  try {
+    await recordAudit(db, {
+      action: options.action,
+      actorUid: options.actorUid,
+      electionId,
+      at: now,
+    })
+  } catch (error) {
+    console.error('closeElection: audit write failed after successful close', {
+      electionId,
+      error,
+    })
+  }
 
   return { electionId, ...outcome }
 }

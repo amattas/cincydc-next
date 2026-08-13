@@ -43,6 +43,8 @@ export async function approveMember(
     throw notFound('No profile exists for that account.')
   }
 
+  // Intentionally status-agnostic: approving a 'revoked' profile reinstates
+  // the member. Revocation is a board decision and so is its reversal.
   const user = await getUser(auth, targetUid)
   const claims = { ...(user.customClaims ?? {}) }
   // Never downgrade an existing admin.

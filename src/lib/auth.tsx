@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { onIdTokenChanged, type User } from 'firebase/auth'
-import { auth } from './firebase'
+import { auth, firebaseConfigured } from './firebase'
 import type { Role } from './types'
 
 interface AuthState {
@@ -12,9 +12,16 @@ interface AuthState {
 const AuthContext = createContext<AuthState>({ user: null, role: null, loading: true })
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AuthState>({ user: null, role: null, loading: true })
+  // With no Firebase config there is nothing to subscribe to: settle
+  // immediately as signed-out so the public site renders.
+  const [state, setState] = useState<AuthState>(() =>
+    firebaseConfigured
+      ? { user: null, role: null, loading: true }
+      : { user: null, role: null, loading: false },
+  )
 
   useEffect(() => {
+    if (!firebaseConfigured) return
     return onIdTokenChanged(auth, async (user) => {
       if (!user) {
         setState({ user: null, role: null, loading: false })
