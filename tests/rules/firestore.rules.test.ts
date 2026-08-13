@@ -152,7 +152,35 @@ async function seed(): Promise<void> {
   })
 }
 
+// Paths that earlier drafts of the data model used and the current rules
+// deliberately do not name: a separate voter roll and a detached ballot store.
+// Nothing but the catch-all deny covers them, so if a future edit reintroduces
+// a broad `match /elections/{id}/{document=**}` these cases are what catches it.
+const REMOVED_PATHS = [
+  `elections/open-election/voters/${MEMBER}`,
+  'elections/open-election/ballots/ballot-1',
+]
+
+const removedPathCases: AccessCase[] = REMOVED_PATHS.flatMap((path) =>
+  (['public', 'member', 'admin'] as Actor[]).flatMap((actor) => [
+    {
+      name: `${actor} cannot read ${path}`,
+      actor,
+      allowed: false,
+      run: (db: Firestore) => f.getDoc(f.doc(db, path)),
+    },
+    {
+      name: `${actor} cannot write ${path}`,
+      actor,
+      allowed: false,
+      run: (db: Firestore) => f.setDoc(f.doc(db, path), { choices: { president: ['alice'] } }),
+    },
+  ]),
+)
+
 const cases: AccessCase[] = [
+  ...removedPathCases,
+
   // ---- profiles: PII is owner-or-board, never member-to-member -------------
   {
     name: 'owner reads their own profile',

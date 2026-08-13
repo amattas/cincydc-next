@@ -18,3 +18,16 @@ export function outcomeOf(run: () => unknown): Outcome {
     throw error
   }
 }
+
+/** Same contract for the async logic entry points (castVote, closeElection). */
+export async function outcomeOfAsync(run: () => Promise<unknown>): Promise<Outcome> {
+  try {
+    await run()
+    return 'ok'
+  } catch (error) {
+    if (isAppError(error)) {
+      return error.code
+    }
+    throw error
+  }
+}

@@ -291,6 +291,10 @@ export default function MemberElections() {
       // picked; it is the only ballot any client is allowed to read.
       const votes = await Promise.all(list.map((item) => getOwnVote(item.id, uid)))
       const voteMap: Record<string, BallotChoices> = {}
+      // A lookup that failed is not the same as "you have not voted": showing a
+      // vote button on a ballot already cast sends the member through a whole
+      // form only to be told they voted. Say so instead.
+      const unread = votes.some((vote) => !vote.ok)
       list.forEach((item, index) => {
         const vote = votes[index]
         if (vote.ok && vote.value) voteMap[item.id] = vote.value.choices
@@ -298,7 +302,13 @@ export default function MemberElections() {
       if (!live) return
       setElections(list)
       setOwnVotes(voteMap)
-      setError(null)
+      // Voting stays available: castVote is the authority on one-vote-per-member
+      // and refuses a second ballot on its own.
+      setError(
+        unread
+          ? 'We could not check which elections you have already voted in. You can still vote — a second ballot is refused automatically.'
+          : null,
+      )
       setLoading(false)
     })()
     return () => {

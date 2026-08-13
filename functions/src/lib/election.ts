@@ -140,7 +140,10 @@ function parseOptions(value: unknown, questionIndex: number): ElectionQuestion['
 }
 
 /**
- * The election must be open AND inside its window. Both bounds are inclusive;
+ * The election must be open AND inside its window [opensAt, closesAt): the
+ * closing time is the moment voting ends, not the last moment it is allowed.
+ * That matches closeDueElections, which treats now >= closesAt as elapsed — so
+ * no instant exists where a vote and an auto-close are both legitimate.
  * `now` is the server clock, never a client-supplied time.
  */
 export function assertOpenForVoting(election: StoredElection, now: number): void {
@@ -150,7 +153,7 @@ export function assertOpenForVoting(election: StoredElection, now: number): void
   if (now < election.opensAt) {
     throw failedPrecondition('Voting has not opened yet.')
   }
-  if (now > election.closesAt) {
+  if (now >= election.closesAt) {
     throw failedPrecondition('Voting has closed.')
   }
 }

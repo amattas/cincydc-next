@@ -123,6 +123,16 @@ test.each(states)('%s', async (_name, record, vote, assert) => {
   await assert()
 })
 
+test('a failed vote lookup says so instead of passing for "not voted"', async () => {
+  vi.mocked(listElectionsForMember).mockResolvedValue({ ok: true, value: [election()] })
+  vi.mocked(getOwnVote).mockResolvedValue({ ok: false, code: 'permission-denied', message: 'nope' })
+  renderPage()
+
+  expect(await screen.findByText(/could not check which elections/i)).toBeInTheDocument()
+  // castVote is the authority on one-vote-per-member, so voting stays open.
+  expect(screen.getByRole('button', { name: /vote in board 2026/i })).toBeInTheDocument()
+})
+
 test('voting enforces max selections, confirms the summary, and casts the exact ballot', async () => {
   const user = userEvent.setup()
   const multi = election({ questions: [question('q1'), question('q2', 2, 3)] })

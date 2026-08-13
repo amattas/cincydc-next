@@ -91,9 +91,11 @@ describe('assertOpenForVoting', () => {
   test.each<[label: string, status: string, now: number, expected: Outcome]>([
     ['accepts a vote inside the window', 'open', OPENS_AT + 1, 'ok'],
     ['accepts a vote exactly at the opening instant', 'open', OPENS_AT, 'ok'],
-    ['accepts a vote exactly at the closing instant', 'open', CLOSES_AT, 'ok'],
+    ['accepts a vote one millisecond before closing', 'open', CLOSES_AT - 1, 'ok'],
     ['rejects a vote one millisecond before opening', 'open', OPENS_AT - 1, 'failed-precondition'],
-    ['rejects a vote one millisecond after closing', 'open', CLOSES_AT + 1, 'failed-precondition'],
+    // The window is half-open: closesAt is when voting ends, and it is also the
+    // instant the auto-closer treats as elapsed. Both must agree on who wins.
+    ['rejects a vote exactly at the closing instant', 'open', CLOSES_AT, 'failed-precondition'],
     ['rejects a vote in a draft election', 'draft', OPENS_AT + 1, 'failed-precondition'],
     ['rejects a vote in a closed election', 'closed', OPENS_AT + 1, 'failed-precondition'],
   ])('%s', (_label, status, now, expected) => {
